@@ -102,7 +102,9 @@ const one=z=>z.steps.reduce((a,s)=>a+s.n,0),total=z=>one(z)*z.rep;
 const pos=()=>Math.min(prog().p[cur().k]||0,total(cur()));
 function loc(z,p){const o=one(z);if(p>=total(z)){const i=z.steps.length-1;return{done:true,r:z.rep-1,i,c:z.steps[i].n,n:z.steps[i].n}}
  const r=o===Infinity?0:Math.floor(p/o);let q=r?p-r*o:p,i=0;while(q>=z.steps[i].n)q-=z.steps[i++].n;return{done:false,r,i,c:q,n:z.steps[i].n}}
-let hold=0,auto=0;
+let hold=0,auto=0,wait=null,spoke=false;
+function sayNow(up){if(!wait||(!up&&!spoke))return;const f=wait;wait=null;spoke=true;f()}
+function saySoon(f){if(grab&&grab.moved){wait=f;setTimeout(sayNow,90)}else{spoke=true;f()}}
 function here(){const z=cur(),p=pos();if(!hold)return loc(z,p);const l=loc(z,p-1);return{...l,c:l.c+1}}
 const down=z=>(z.k==='free'?cfg().dirF:cfg().dirZ)==='down'&&one(z)!==Infinity;
 function setPos(p){const g=prog(),z=cur();touched=true;put({...g,cur:z.k,p:{...g.p,[z.k]:p}})}
@@ -113,7 +115,7 @@ function announce(){const l=here(),s=cur().steps[l.i],c=cfg();if(c.voice!=='off'
 function tap(){
  const z=cur(),p=pos();if(hold||p>=total(z))return false;
  const c=cfg(),l=loc(z,p),n=l.c+1,rem=l.n-n,s=z.steps[l.i],last=p+1>=total(z);
- setPos(p+1);log(1,last?1:0);voiceFor(z,s,down(z)?rem:n);kick();
+ setPos(p+1);log(1,last?1:0);saySoon(()=>voiceFor(z,s,down(z)?rem:n));kick();
  if(c.tick)safe(snd.tick);
  if(rem===0){safe(last?snd.end:snd.step);if(c.vibEnd)vib(last?[120,80,120,80,260]:[110,70,110]);
   if(last)stopAuto();else hold=setTimeout(()=>{hold=0;paint();announce()},1300)}
@@ -137,50 +139,31 @@ function choose(k){clearTimeout(hold);hold=0;stopAuto();hush();const g=prog();to
 
 /* ---------- Perles : lumière et matière calculées pixel par pixel ---------- */
 const MAT={nacre:['Nacre'],grenat:['Grenat'],lapis:['Lapis'],oud:['Bois d’oud'],ambre:['Ambre'],jade:['Jade'],onyx:['Onyx']};
-const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mx=(a,b,t)=>a+(b-a)*t;
-const hash=(x,y,z)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967295};
-function noise3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),f=t=>t*t*(3-2*t),u=f(x-X),v=f(y-Y),w=f(z-Z),l=k=>mx(mx(hash(X,Y,k),hash(X+1,Y,k),u),mx(hash(X,Y+1,k),hash(X+1,Y+1,k),u),v);return mx(l(Z),l(Z+1),w)}
-const fbm=(x,y,z)=>noise3(x,y,z)*.53+noise3(x*2.1+7,y*2.1,z*2.1)*.27+noise3(x*4.3,y*4.3+3,z*4.3)*.13+noise3(x*8.7,y*8.7,z*8.7+5)*.07;
-/* studio : une fenêtre à croisillons en haut à gauche, un éclairage étroit à droite */
-const nrm=(x,y,z)=>{const l=Math.hypot(x,y,z);return[x/l,y/l,z/l]},K1=nrm(-.5,-.62,.6),U1=nrm(K1[2],0,-K1[0]),V1=[K1[1]*U1[2]-K1[2]*U1[1],K1[2]*U1[0]-K1[0]*U1[2],K1[0]*U1[1]-K1[1]*U1[0]],K2=nrm(.9,.12,.42);
-function env(x,y,z,e){let v=.1+.5*sm(-.3,1,-y)+.12*sm(.2,1,y),t=x*K1[0]+y*K1[1]+z*K1[2];
- if(t>.2){const a=Math.abs((x*U1[0]+y*U1[1]+z*U1[2])/t),b=Math.abs((x*V1[0]+y*V1[1]+z*V1[2])/t);v+=15*sm(.46+e,.46-e,a)*sm(.46+e,.46-e,b)*(e>.1?1:.18+.82*sm(.012,.04,a)*sm(.012,.04,b))}
- t=x*K2[0]+y*K2[1]+z*K2[2];if(t>.3)v+=3.2*sm(.16+e,.1,Math.abs((x*K2[2]-z*K2[0])/t))*sm(.9,.6,Math.abs(y/t));return v}
-const TEX={
- nacre(x,y,z,n){const c=fbm(x*2,y*2,z*2),h=(1-n)*1.25+c*.8+.018*Math.sin((y+c*.6)*34),A=.08+.2*(1-n),k=i=>.95+A*Math.cos(6.283*(h+i));return[.93*k(0),.83*k(.33),.79*k(.62),.06,.05,.3,.13,.13]},
- grenat(x,y,z){const c=fbm(x*3,y*3,z*3);return[.24+.16*c,.004,.018,.06,.02,1.3,.015,.06]},
- lapis(x,y,z){const c=fbm(x*2.4,y*2.4,z*2.4),w=sm(.56,.74,fbm(x*3.1+9,y*3.1,z*3.1))*.5,g=sm(.8,.86,noise3(x*17,y*17,z*17+3))*sm(.42,.55,fbm(x*2.2,y*2.2+5,z*2.2));return[mx(mx(.008,.035,c),.36,w)+g*.75,mx(mx(.03,.12,c),.42,w)+g*.45,mx(mx(.2,.58,c),.66,w)*(1-g*.8),.05,.02,.02,.06,.3]},
- oud(x,y,z){const f=fbm(x*1.6,y*.7,z*1.6),q=Math.hypot(x+.55,z-.3)+f*.32,r=.5+.5*Math.sin(q*30),p=noise3(x*46,y*5,z*46),k=(.62+.55*p)*(.8+.4*f);return[mx(.085,.43,r*.75+.1)*k,mx(.028,.19,r*.75+.1)*k,mx(.01,.07,r*.75+.1)*k,.04,.16,.12,.04,.01]},
- ambre(x,y,z){const c=fbm(x*1.7,y*1.7,z*1.7),b=sm(.83,.9,noise3(x*13,y*13,z*13));return[mx(.42,.8,c)+b*.3,mx(.11,.36,c)+b*.25,mx(.004,.035,c)+b*.08,.05,.02,1.7,.68,.07]},
- jade(x,y,z){const c=sm(.3,.7,fbm(x*2,y*2,z*2)),v=sm(.05,0,Math.abs(fbm(x*2.4+4,y*2.4,z*2.4)-.5))*.35;return[mx(.05,.36,c)+v*.3,mx(.23,.56,c)+v*.3,mx(.11,.36,c)+v*.3,.05,.03,.32,.55,.3]},
- onyx(x,y,z){const f=fbm(x*1.5,y*1.5,z*1.5),s=Math.abs(Math.sin((y*1.1+x*.55+f*1.5)*4.2)),v=sm(.09,0,s)*.42*sm(.35,.6,f);return[.011+v,.01+v*.95,.014+v*.92,.055,.015,.04,.03,.06]}};
-/* une sphère (b=1) ou une rondelle d'or aplatie (b<1) */
-function ball(mat,S,v,b=1){const Y=Math.max(4,Math.round(S*b)),c=document.createElement('canvas');c.width=S;c.height=Y;const x2=c.getContext('2d'),im=x2.createImageData(S,Y),D=im.data,R=S/2-1,Ry=Y/2-1,gold=mat==='or',T=TEX[mat]||TEX.nacre,a=v*2.1+.4,ca=Math.cos(a),sa=Math.sin(a),out=c=>255*Math.pow(1-Math.exp(-1.7*c),1/1.75);
- for(let j=0,o=0;j<Y;j++)for(let i=0;i<S;i++,o+=4){const x=(i+.5-S/2)/R,y=(j+.5-Y/2)/Ry,q=x*x+y*y,d=Math.sqrt(q),al=cl((1-d)*Math.min(R,Ry)*(b<1?1.4:1)+.6);if(!al)continue;
-  const z=Math.sqrt(Math.max(.0004,1-Math.min(q,.9996)));let nx=x,ny=y/b,nz=z;
-  if(gold){const th=Math.atan2(x,z),band=b<1?1:sm(.16,.22,Math.abs(y))*sm(.97,.8,Math.abs(y));nx+=.42*Math.sin(th*(b<1?22:18))*band;if(b===1)ny+=.9*(sm(.13,.17,Math.abs(y))-sm(.17,.23,Math.abs(y)))*Math.sign(y)}
-  const l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;const rx=2*nz*nx,ry=2*nz*ny,rz=2*nz*nz-1,ao=.3+.7*sm(0,.6,z);let r,g,u;
-  if(gold){const e=Math.min(3,env(rx,ry,rz,.1)*1.5)*(.22+.78*sm(.02,.42,Math.abs(ry+.1)))*(.35+.65*sm(0,.45,z))+.05;r=e;g=Math.pow(e,1.18)*.56;u=Math.pow(e,1.6)*.17}
-  else{const m=T(x*ca-z*sa+v*5+11,y+v*3+7,x*sa+z*ca+13,nz),L=nx*K1[0]+ny*K1[1]+nz*K1[2],df=.1-.07*ny+1.3*Math.pow(cl(L*.86+.14),1.5),tr=Math.pow(cl(nx*.5+ny*.66+nz*.36),2.4)*.62+.05,f=m[3]+(1-m[3])*.55*Math.pow(1-nz,5),e=env(rx,ry,rz,m[4])*f;
-   r=(m[0]*df+m[5]*tr)*ao+e;g=(m[1]*df+m[6]*tr)*ao+e*.98;u=(m[2]*df+m[7]*tr)*ao+e*.95}
-  D[o]=out(r);D[o+1]=out(g);D[o+2]=out(u);D[o+3]=255*al}
- x2.putImageData(im,0,0);return c}
+const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,mx=(a,b,t)=>a+(b-a)*t;
+function paper(D,S){const c=document.createElement('canvas');c.width=S;c.height=D.length/4/S;c.getContext('2d').putImageData(new ImageData(D,S),0,0);return c}
+const ball=(mat,S,v,b=1)=>paper(perle(mat,S,v,b),S);
 const cache={};
 const dpr=()=>Math.min(3,window.devicePixelRatio||1);
-function bead(mat,r,v=0){const S=Math.min(560,Math.round(r*2*dpr())),key=[mat,S,v].join();return cache[key]||(cache[key]=ball(MAT[mat]||mat==='or'?mat:'nacre',S,v))}
-/* les variantes se préparent une à une, sans bloquer l'écran */
-let prepT=0;const prep=(mat,r)=>{clearTimeout(prepT);let v=1;const go=()=>{if(v>3)return;bead(mat,r,v++);run();prepT=setTimeout(go,30)};prepT=setTimeout(go,250)};
-const variant=(mat,r,v)=>cache[[mat,Math.min(560,Math.round(r*2*dpr())),v].join()]||bead(mat,r,0);
+function bead(mat,r,v=0){const S=Math.min(560,Math.ceil(r*2*dpr()/8)*8),key=[mat,S,v].join();return cache[key]||(cache[key]=ball(MAT[mat]||mat==='or'?mat:'nacre',S,v))}
+/* une esquisse s'affiche aussitôt ; la perle haute définition arrive du worker */
+let wk=null,busy=false;const jobs=[],asked={};
+try{wk=new Worker('perles.js');wk.onmessage=e=>{const j=jobs.shift();busy=false;finish(j,e.data.D);work()};wk.onerror=()=>{wk=null;busy=false;work()}}catch{}
+async function finish(j,D){const c=paper(D,j.S);cache[j.key]=c;run();if(window.createImageBitmap)try{cache[j.key]=await createImageBitmap(c)}catch{}}
+function work(){if(busy||!jobs.length)return;busy=true;const j=jobs[0];if(wk)wk.postMessage({id:j.key,mat:j.mat,S:j.S,v:j.v,b:j.b});
+ else setTimeout(function go(){if(grab)return setTimeout(go,300);jobs.shift();busy=false;finish(j,perle(j.mat,j.S,j.v,j.b));work()},60)}
+function tex(mat,w,v,b=1){const S=Math.min(560,Math.ceil(w*dpr()/32)*32),key=['hd',mat,S,v,b].join();if(cache[key])return cache[key];
+ if(!asked[key]){asked[key]=1;jobs.push({key,mat,S,v,b});work()}
+ const low=['bas',mat,v,b].join();return cache[low]||(cache[low]=ball(mat,72,v,b))}
 
 /* ---------- Scène : un morceau du chapelet, le reste passe hors du cadre ---------- */
-const cv=$('#cv'),g=cv.getContext('2d');let W=0,H=0,geo=null,raf=0,lastT=0,sway=0,sv=0,css={},P={},K=0,strand='',grab=null;
+const cv=$('#cv'),g=cv.getContext('2d');let relay=false,W=0,H=0,geo=null,raf=0,lastT=0,sway=0,sv=0,css={},P={},back=null,front=null,shade=null,K=0,strand='',grab=null;
 const still=matchMedia('(prefers-reduced-motion:reduce)');
-function colors(){const p=document.createElement('i');document.body.append(p);const r=v=>{p.style.color=`var(--${v})`;return getComputedStyle(p).color};css={arch:r('arch'),arch2:r('arch2'),gold:r('gold'),act:r('act'),vig:r('vig')};css.vig0=css.vig.replace('rgb(','rgba(').replace(')',',0)');css.va=getComputedStyle(document.documentElement).getPropertyValue('--va')*1||.45;p.remove()}
-function layout(){const b=cv.getBoundingClientRect();if(!b.width||!b.height)return;W=b.width;H=b.height;const k=dpr();cv.width=Math.round(W*k);cv.height=Math.round(H*k);g.setTransform(k,0,0,k,0,0);
+function colors(){const p=document.createElement('i');document.body.append(p);const r=v=>{p.style.color=`var(--${v})`;return getComputedStyle(p).color};css={arch:r('arch'),arch2:r('arch2'),gold:r('gold'),act:r('act'),vig:r('vig')};css.vig0=css.vig.replace('rgb(','rgba(').replace(')',',0)');css.va=getComputedStyle(document.documentElement).getPropertyValue('--va')*1||.45;p.remove();back=null}
+function layout(){if(grab){relay=true;return}relay=false;back=null;const b=cv.getBoundingClientRect();if(!b.width||!b.height)return;W=b.width;H=b.height;const k=dpr();cv.width=Math.round(W*k);cv.height=Math.round(H*k);g.setTransform(k,0,0,k,0,0);
  const d=Math.max(Math.min(H*.225,W*.345,210),Math.min(W*.28,H*.32)),xm=Math.min(W*.75,W-d*.5-20),dip=Math.min(W*.2,H*.22),y0=-d*2,y1=H+d*2,Q=[];let L=0;
  for(let i=0;i<=300;i++){const y=y0+(y1-y0)*i/300,t=(y-H*.5)/(H*.5),x=xm-dip*t*t*.8;if(i)L+=Math.hypot(x-Q[i-1].x,y-Q[i-1].y);Q.push({x,y,s:L})}
  geo={Q,L,d,r:d*.462,xm,y0,y1};geo.S0=sOf(H*.5-d*1.12);geo.S1=geo.S0+d*2.3;P={};
- const w=xm-d*.5-34,e=$('#side');e.style.width=w+'px';e.style.setProperty('--w',w+'px');prep(cfg().mat,geo.r)}
+ const w=xm-d*.5-34,e=$('#side');e.style.width=w+'px';e.style.setProperty('--w',w+'px')}
 function sOf(y){const{Q,y0,y1}=geo,f=cl((y-y0)/(y1-y0))*300,i=Math.min(299,f|0);return mx(Q[i].s,Q[i+1].s,f-i)}
 function at(s){const{Q,L}=geo;s=cl(s,0,L);let a=0,b=300;while(b-a>1){const m=(a+b)>>1;Q[m].s<=s?a=m:b=m}const k=(s-Q[a].s)/(Q[b].s-Q[a].s||1),y=mx(Q[a].y,Q[b].y,k);return{x:mx(Q[a].x,Q[b].x,k)+sway*Math.sin(Math.PI*cl(y/H))*70,y,a:Math.atan2(Q[b].y-Q[a].y,Q[b].x-Q[a].x)-Math.PI/2}}
 /* chaque étape occupe ses n perles, suivies d'une perle d'or qui la sépare de la suivante */
@@ -191,28 +174,32 @@ function aim(jump){if(!geo)return;const z=cur(),l=here(),k=slot(z,l),id=z.k+z.st
  geo.near=cfg().alert&&l.n!==Infinity&&l.n>cfg().alert&&l.n-l.c<=cfg().alert?K+l.n-l.c:-1;run()}
 const kick=()=>{sv+=still.matches?0:.05};
 function run(){if(!raf&&geo){lastT=performance.now();raf=requestAnimationFrame(frame)}}
-function frame(t){raf=0;const dt=Math.min(.04,(t-lastT)/1000);lastT=t;let mv=false;const k=1-Math.exp(-dt*15),m=Math.ceil(H/geo.d/2)+2,N={},h=grab&&grab.moved&&!grab.dead?grab:null;
+function frame(t){raf=0;const dt=cl((t-lastT)/1000,.006,.04);lastT=t;let mv=false;const k=1-Math.exp(-dt*15),m=Math.ceil(H/geo.d/2)+2,N={},h=grab&&grab.moved&&!grab.dead?grab:null;
  for(let i=K-m;i<=K+m;i++){let to=rest(i),p=P[i];if(p===undefined)p=to;
   if(h&&i===h.k){p=h.s}else{p+=(to-p)*k;if(Math.abs(to-p)>.25)mv=true;else p=to;
    if(h){const lim=h.s+(h.k-i)*geo.d;p=i<h.k?Math.max(p,lim):Math.min(p,lim)}}
   N[i]=p}
  P=N;sv+=(-sway*90-sv*4)*dt;sway+=sv*dt*8;if(Math.abs(sv)>.0008||Math.abs(sway)>.0008)mv=true;else sway=sv=0;
  draw();if(mv)raf=requestAnimationFrame(frame)}
-function arch(o,sh){const l=10+o,r=W-10-o,top=6+o,s=sh+o*.4;g.beginPath();g.moveTo(l,H+4);g.lineTo(l,s);g.bezierCurveTo(l,s*.42,W*.36,top+16,W/2,top);g.bezierCurveTo(W*.64,top+16,r,s*.42,r,s);g.lineTo(r,H+4)}
-function draw(){const sh=Math.min(130,H*.24),{d,r,Q}=geo,mat=cfg().mat,z=cur();g.clearRect(0,0,W,H);g.save();arch(0,sh);g.clip();
- let q=g.createRadialGradient(W*.4,H*.48,10,W*.5,H*.5,H*.75);q.addColorStop(0,css.arch);q.addColorStop(1,css.arch2);g.fillStyle=q;g.fillRect(0,0,W,H);
- const line=(w,c,dx=0,dy=0)=>{g.beginPath();for(let i=0;i<=60;i++){const p=at(geo.L*i/60);i?g.lineTo(p.x+dx,p.y+dy):g.moveTo(p.x+dx,p.y+dy)}g.strokeStyle=c;g.lineWidth=w;g.stroke()};
+function sheet(w,h,f){const c=document.createElement('canvas'),k=dpr(),x=c.getContext('2d');c.width=Math.round(w*k);c.height=Math.round(h*k);x.scale(k,k);f(x);return c}
+function arch(x,o){const sh=Math.min(130,H*.24),l=10+o,r=W-10-o,top=6+o,s=sh+o*.4;x.beginPath();x.moveTo(l,H+4);x.lineTo(l,s);x.bezierCurveTo(l,s*.42,W*.36,top+16,W/2,top);x.bezierCurveTo(W*.64,top+16,r,s*.42,r,s);x.lineTo(r,H+4)}
+function scenery(){const R=geo.r*1.5;
+ back=sheet(W,H,x=>{arch(x,0);x.clip();const q=x.createRadialGradient(W*.4,H*.48,10,W*.5,H*.5,H*.75);q.addColorStop(0,css.arch);q.addColorStop(1,css.arch2);x.fillStyle=q;x.fillRect(0,0,W,H)});
+ front=sheet(W,H,x=>{x.save();arch(x,0);x.clip();x.globalAlpha=css.va;for(const[a,b]of[[0,H*.2],[H,H*.8]]){const q=x.createLinearGradient(0,a,0,b);q.addColorStop(0,css.vig);q.addColorStop(1,css.vig0);x.fillStyle=q;x.fillRect(0,Math.min(a,b),W,H*.2)}x.restore();
+  arch(x,0);x.strokeStyle=css.gold;x.lineWidth=2.4;x.stroke();arch(x,7);x.globalAlpha=.45;x.lineWidth=1;x.stroke()});
+ shade=sheet(R*2,R*2,x=>{const q=x.createRadialGradient(R,R,geo.r*.35,R,R,geo.r*1.45);q.addColorStop(0,css.vig);q.addColorStop(1,css.vig0);x.globalAlpha=css.va*1.1;x.fillStyle=q;x.fillRect(0,0,R*2,R*2)})}
+function draw(){if(!back)scenery();const{d,r}=geo,mat=cfg().mat,z=cur();g.clearRect(0,0,W,H);g.drawImage(back,0,0,W,H);g.save();arch(g,0);g.clip();
+ const pt=[];for(let i=0;i<=40;i++)pt.push(at(geo.L*i/40));
+ const line=(w,c,dx=0,dy=0)=>{g.beginPath();pt.forEach((p,i)=>i?g.lineTo(p.x+dx,p.y+dy):g.moveTo(p.x+dx,p.y+dy));g.strokeStyle=c;g.lineWidth=w;g.stroke()};
  line(5,'#1a020c2b',7,10);line(4.4,'#6d430d');line(3,'#d29a3c');line(1,'#fff0bd',-.7,-.5);
- const L=Object.keys(P).map(Number).map(i=>({i,o:divider(z,i),...at(P[i])})).filter(p=>p.y>-d&&p.y<H+d);
- for(const p of L){const X=p.x+r*.34,Y=p.y+r*.42,s=g.createRadialGradient(X,Y,r*.35,X,Y,r*1.45);s.addColorStop(0,css.vig);s.addColorStop(1,css.vig0);g.globalAlpha=css.va*1.1;g.fillStyle=s;g.fillRect(X-r*1.5,Y-r*1.5,r*3,r*3)}g.globalAlpha=1;
- const ron=cache['ron'+Math.round(d*dpr())]||(cache['ron'+Math.round(d*dpr())]=ball('or',Math.round(d*.4*dpr()),0,.3));
- const disc=(x,y,a)=>{g.save();g.translate(x,y);g.rotate(a);g.drawImage(ron,-d*.2,-d*.06,d*.4,d*.12);g.restore()};
- for(const p of L){const c=p.o?bead('or',r,0):variant(mat,r,((p.i%4)+4)%4);
+ const L=[];for(const k in P){const p=at(P[k]);if(p.y>-d&&p.y<H+d){p.i=+k;p.o=divider(z,p.i);L.push(p)}}
+ for(const p of L)g.drawImage(shade,p.x+r*.34-r*1.5,p.y+r*.42-r*1.5,r*3,r*3);
+ const ron=tex('or',d*.4,0,.3),disc=m=>{g.save();g.translate(m.x,m.y);g.rotate(m.a);g.drawImage(ron,-d*.2,-d*.06,d*.4,d*.12);g.restore()};
+ for(const p of L){const c=p.o?tex('or',r*2,0):tex(mat,r*2,((p.i%4)+4)%4);
   if(p.i>=K&&p.i<geo.near){const s=g.createRadialGradient(p.x,p.y,r*.9,p.x,p.y,r*1.3);s.addColorStop(0,css.act);s.addColorStop(1,'#f0bd5e00');g.globalAlpha=.75;g.fillStyle=s;g.beginPath();g.arc(p.x,p.y,r*1.3,0,7);g.fill();g.globalAlpha=1}
-  for(const e of[1,-1]){const o=P[p.i-e];if(o!==undefined&&Math.abs(o-P[p.i])<d*1.06){if(e<0)continue;const m=at((o+P[p.i])/2);disc(m.x,m.y,m.a)}else{const m=at(P[p.i]+e*d*.5);disc(m.x,m.y,m.a)}}
+  for(const e of[1,-1]){const o=P[p.i-e];if(o!==undefined&&Math.abs(o-P[p.i])<d*1.06){if(e>0)disc(at((o+P[p.i])/2))}else disc(at(P[p.i]+e*d*.5))}
   g.drawImage(c,p.x-r,p.y-r,r*2,r*2)}
- for(const[a,b]of[[0,H*.2],[H,H*.8]]){q=g.createLinearGradient(0,a,0,b);q.addColorStop(0,css.vig);q.addColorStop(1,css.vig0);g.globalAlpha=css.va;g.fillStyle=q;g.fillRect(0,Math.min(a,b),W,H*.2)}g.globalAlpha=1;
- g.restore();arch(0,sh);g.strokeStyle=css.gold;g.lineWidth=2.4;g.stroke();arch(7,sh);g.globalAlpha=.45;g.lineWidth=1;g.stroke();g.globalAlpha=1}
+ g.restore();g.drawImage(front,0,0,W,H)}
 function strip(c,mat,n){const k=dpr(),w=c.clientWidth||220,h=c.clientHeight||60,x=c.getContext('2d');c.width=w*k;c.height=h*k;x.scale(k,k);const r=n===1?h/2-2:w/n/2-1;
  if(n>1){x.strokeStyle='#c8923a';x.lineWidth=2;x.beginPath();x.moveTo(0,h*.35);x.quadraticCurveTo(w/2,h*.95,w,h*.35);x.stroke()}
  for(let i=0;i<n;i++){const t=(i+.5)/n,X=w*t,Y=n===1?h/2:h*(.35+1.2*t*(1-t));x.drawImage(bead(mat,r,n===1?0:i%4),X-r,Y-r,r*2,r*2)}}
@@ -225,19 +212,28 @@ function pull(){const h=grab,{S0,S1,d}=geo;let s=h.want;
  else{const n=K-1-h.k;s=Math.min(s,rest(h.k)+d*.3);
   if(s-n*d<=S0+d*1.02){if(h.used!==-1&&(!h.used||h.k===K-1)&&!divider(cur(),K-1)&&!hold){h.used=h.used?0:-1;h.s=s;undo()}else s=S0+d*1.02+n*d}}
  h.s=s;run()}
-stage.addEventListener('pointerdown',e=>{if(e.button||grab||!geo)return;if(auto){stopAuto();hush();grab={id:e.pointerId,dead:true};return}
- const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let k=null,best=geo.d*.62;for(const i in P){const p=at(P[i]),q=Math.hypot(p.x-x,p.y-y);if(q<best&&!divider(cur(),+i)){best=q;k=+i}}
+const local=(h,e)=>e.clientY-h.top;
+stage.addEventListener('pointerdown',e=>{if(e.button||!geo)return;if(grab){if(grab.id===e.pointerId||e.timeStamp-grab.lt>1500)grab=null;else return}
+ if(auto){stopAuto();hush();grab={id:e.pointerId,lt:e.timeStamp,dead:true};return}
+ const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let k=null,best=geo.d*.7;for(const i in P){const p=at(P[i]),q=Math.hypot(p.x-x,p.y-y);if(q<best&&!divider(cur(),+i)){best=q;k=+i}}
  if(k===null)k=K;try{stage.setPointerCapture(e.pointerId)}catch{}
- grab={id:e.pointerId,k,off:(P[k]??rest(k))-sOf(y),y0:y,x0:x,t:e.timeStamp,ly:y,lt:e.timeStamp,v:0,used:0,moved:false,dead:false}});
-stage.addEventListener('pointermove',e=>{const h=grab;if(!h||h.id!==e.pointerId||h.dead)return;const y=e.clientY-cv.getBoundingClientRect().top;
- if(!h.moved&&Math.abs(y-h.y0)<7)return;if(!h.moved&&divider(cur(),h.k)){h.dead=true;return}h.moved=true;const dt=e.timeStamp-h.lt;if(dt>0){h.v=h.v*.5+(y-h.ly)/dt*.5;h.ly=y;h.lt=e.timeStamp}h.want=sOf(y)+h.off;pull()});
-const drop=e=>{const h=grab;if(!h||h.id!==e.pointerId)return;grab=null;if(h.dead)return;safe(()=>audio());
- if(e.type==='pointercancel'){run();return}
- if(!h.moved){if(Math.hypot(e.clientX-cv.getBoundingClientRect().left-h.x0,0)<14)tap()}
- else if(!h.used){const v=e.timeStamp-h.lt>90?0:h.v,{S0,S1,d}=geo;
-  if(h.k>=K){if(h.s+(h.k-K)*d>S0+d*.6||(v>.45&&h.s>rest(h.k)+d*.1))tap()}
-  else if(h.s-(K-1-h.k)*d<S1-d*.75&&!divider(cur(),K-1)&&!hold)undo()}
- run()};
+ grab={id:e.pointerId,k,top:b.top,x0:e.clientX,y0:y,t:e.timeStamp,ly:y,lt:e.timeStamp,v:0,used:0,moved:false,dead:false}});
+stage.addEventListener('pointermove',e=>{const h=grab;if(!h||h.id!==e.pointerId||h.dead)return;const y=local(h,e);
+ if(!h.moved){if(Math.abs(y-h.y0)<5)return;
+  /* tirer vers le bas depuis n'importe où amène la prochaine perle ; vers le haut, la dernière comptée */
+  if(y>h.y0&&h.k<K)h.k=K;else if(y<h.y0&&h.k>=K&&h.y0>H*.5)h.k=K-1;
+  if(divider(cur(),h.k)){h.dead=true;return}
+  h.off=(P[h.k]??rest(h.k))-sOf(y);h.moved=true}
+ const dt=e.timeStamp-h.lt;if(dt>0){h.v=h.v*.4+(y-h.ly)/dt*.6;h.ly=y;h.lt=e.timeStamp}h.want=sOf(y)+h.off;pull()});
+/* un doigt posé sur l'écran ne doit ni le faire défiler ni ouvrir de menu */
+stage.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});stage.addEventListener('contextmenu',e=>e.preventDefault());
+const drop=e=>{const h=grab;if(!h||h.id!==e.pointerId)return;grab=null;const done=()=>{sayNow(true);if(relay){layout();aim(true)}run()};if(h.dead)return done();safe(()=>audio());
+ const stop=e.type==='pointercancel',y=stop?h.ly:local(h,e),dy=y-h.y0,quick=e.timeStamp-h.t<350&&Math.abs(dy)<16&&Math.abs(e.clientX-h.x0)<16;
+ if(!h.moved||(quick&&!h.used)){if(!stop&&Math.abs(e.clientX-h.x0)<30)tap()}
+ else if(!h.used){const v=e.timeStamp-h.lt>100?0:h.v,{S0,S1,d}=geo;
+  if(h.k>=K){if(h.s+(h.k-K)*d>S0+d*.38||(v>.25&&dy>14))tap()}
+  else if((h.s-(K-1-h.k)*d<S1-d*.5||(v<-.4&&dy<-20))&&!divider(cur(),K-1)&&!hold)undo()}
+ done()};
 stage.addEventListener('pointerup',drop);stage.addEventListener('pointercancel',drop);
 stage.addEventListener('click',e=>{if(e.detail)return;if(auto)stopAuto();else tap()});
 

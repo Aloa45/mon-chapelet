@@ -22,7 +22,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
 body::before{content:"";position:fixed;inset:0;background:var(--gold);opacity:.17;pointer-events:none;
 -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M20 20h44v44H20zM42 10.9l31.1 31.1L42 73.1 10.9 42zM42 0v10.9M42 73.1V84M0 42h10.9M73.1 42H84M0 0l20 20M84 0L64 20M0 84l20-20M84 84L64 64'/%3E%3C/svg%3E");mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M20 20h44v44H20zM42 10.9l31.1 31.1L42 73.1 10.9 42zM42 0v10.9M42 73.1V84M0 42h10.9M73.1 42H84M0 0l20 20M84 0L64 20M0 84l20-20M84 84L64 64'/%3E%3C/svg%3E")}
@@ -51,9 +51,9 @@ nav button[aria-current]{color:var(--act);font-weight:600}
 #name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#name svg{width:18px;color:var(--gold)}
 #lang{font:700 17px/1 var(--ar);white-space:nowrap}
 #prog{padding:2px 16px 8px}#bars{display:flex;gap:4px;margin-bottom:5px}#bars i{height:5px;min-width:5px;border-radius:3px;background:var(--line);overflow:hidden}#bars b{display:block;height:100%;background:var(--gold)}
-#stage{position:relative;width:100%;height:100%;padding:0;display:block;user-select:none;-webkit-user-select:none;overflow:hidden;touch-action:none;cursor:grab}#stage:active{cursor:grabbing}
+#stage{position:relative;width:100%;height:100%;padding:0;display:block;user-select:none;-webkit-user-select:none;overflow:hidden;touch-action:none;-webkit-touch-callout:none;cursor:grab}#stage:active{cursor:grabbing}
 #stage:focus-visible{outline-offset:-4px;border-radius:20px}
-#cv{position:absolute;inset:0;width:100%;height:100%}
+#cv{pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
 .ar{font-family:var(--ar);direction:rtl;line-height:1.55}
 #side{position:absolute;left:24px;top:50%;transform:translateY(-50%);display:grid;gap:14px;justify-items:center;text-align:center;pointer-events:none}
 #txt{display:grid;gap:4px;justify-items:center;width:100%;overflow-wrap:break-word}
@@ -145,6 +145,7 @@ dialog{border:1px solid var(--line);border-radius:22px;background:var(--panel);c
 <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></symbol>
 </defs></svg>
+<script src="perles.js"></script>
 <script src="app.js"></script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');navigator.storage?.persist?.()</script>
 </body>

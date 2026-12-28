@@ -14,11 +14,11 @@
 
 
 --disp:"El Messiri",Georgia,serif;--ar:"Amiri","Traditional Arabic",serif}
-:root{--bg:#f3dcd8;--arch:#fff5f0;--arch2:#f8e4de;--panel:#fff7f3;--field:#fff;--ink:#3b0b20;--mut:#7a4153;--line:#dfb9b6;--gold:#a9731d;--act:#8f1340;--on:#fff;}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#26091a;--arch:#4a1430;--arch2:#300c20;--panel:#3a1027;--field:#270919;--ink:#fdeee6;--mut:#dcb0b8;--line:#6b2c49;--gold:#e9b95c;--act:#f0bd5e;--on:#2b0a1b;}}
-:root[data-theme=dark]{--bg:#26091a;--arch:#4a1430;--arch2:#300c20;--panel:#3a1027;--field:#270919;--ink:#fdeee6;--mut:#dcb0b8;--line:#6b2c49;--gold:#e9b95c;--act:#f0bd5e;--on:#2b0a1b;}
-:root[data-mode=light]{--bg:#f3dcd8;--arch:#fff5f0;--arch2:#f8e4de;--panel:#fff7f3;--field:#fff;--ink:#3b0b20;--mut:#7a4153;--line:#dfb9b6;--gold:#a9731d;--act:#8f1340;--on:#fff;}
-:root[data-mode=dark]{--bg:#26091a;--arch:#4a1430;--arch2:#300c20;--panel:#3a1027;--field:#270919;--ink:#fdeee6;--mut:#dcb0b8;--line:#6b2c49;--gold:#e9b95c;--act:#f0bd5e;--on:#2b0a1b;}
+:root{--vig:#8c4450;--va:.3;--bg:#f3dcd8;--arch:#fff5f0;--arch2:#f8e4de;--panel:#fff7f3;--field:#fff;--ink:#3b0b20;--mut:#7a4153;--line:#dfb9b6;--gold:#a9731d;--act:#8f1340;--on:#fff;}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--vig:#1a020c;--va:.45;--bg:#26091a;--arch:#4a1430;--arch2:#300c20;--panel:#3a1027;--field:#270919;--ink:#fdeee6;--mut:#dcb0b8;--line:#6b2c49;--gold:#e9b95c;--act:#f0bd5e;--on:#2b0a1b;}}
+:root[data-theme=dark]{--vig:#1a020c;--va:.45;--bg:#26091a;--arch:#4a1430;--arch2:#300c20;--panel:#3a1027;--field:#270919;--ink:#fdeee6;--mut:#dcb0b8;--line:#6b2c49;--gold:#e9b95c;--act:#f0bd5e;--on:#2b0a1b;}
+:root[data-mode=light]{--vig:#8c4450;--va:.3;--bg:#f3dcd8;--arch:#fff5f0;--arch2:#f8e4de;--panel:#fff7f3;--field:#fff;--ink:#3b0b20;--mut:#7a4153;--line:#dfb9b6;--gold:#a9731d;--act:#8f1340;--on:#fff;}
+:root[data-mode=dark]{--vig:#1a020c;--va:.45;--bg:#26091a;--arch:#4a1430;--arch2:#300c20;--panel:#3a1027;--field:#270919;--ink:#fdeee6;--mut:#dcb0b8;--line:#6b2c49;--gold:#e9b95c;--act:#f0bd5e;--on:#2b0a1b;}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -51,15 +51,18 @@ nav button[aria-current]{color:var(--act);font-weight:600}
 #name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#name svg{width:18px;color:var(--gold)}
 #lang{font:700 17px/1 var(--ar);white-space:nowrap}
 #prog{padding:2px 16px 8px}#bars{display:flex;gap:4px;margin-bottom:5px}#bars i{height:5px;min-width:5px;border-radius:3px;background:var(--line);overflow:hidden}#bars b{display:block;height:100%;background:var(--gold)}
-#stage{position:relative;width:100%;height:100%;padding:0;display:block;user-select:none;-webkit-user-select:none;overflow:hidden}
+#stage{position:relative;width:100%;height:100%;padding:0;display:block;user-select:none;-webkit-user-select:none;overflow:hidden;touch-action:none;cursor:grab}#stage:active{cursor:grabbing}
 #stage:focus-visible{outline-offset:-4px;border-radius:20px}
 #cv{position:absolute;inset:0;width:100%;height:100%}
-#txt{position:absolute;inset:44px 13% auto;display:grid;gap:2px;justify-items:center;text-align:center;max-height:28%;overflow:hidden}
 .ar{font-family:var(--ar);direction:rtl;line-height:1.55}
-#txt .ar{font-size:var(--as,30px)}#txt .ph{font-weight:600;font-size:var(--ps,19px);line-height:1.25}#txt .tr{font-size:14px;color:var(--mut);line-height:1.3}
-#num{position:absolute;left:0;right:0;transform:translateY(-50%);display:grid;justify-items:center;pointer-events:none}
-#num b{font:600 var(--ns,96px)/1 var(--disp);font-variant-numeric:lining-nums tabular-nums;padding-top:.14em}
-#num.near b{color:var(--act)}#num span{font-size:15px;color:var(--mut)}
+#side{position:absolute;left:24px;top:50%;transform:translateY(-50%);display:grid;gap:14px;justify-items:center;text-align:center;pointer-events:none}
+#txt{display:grid;gap:4px;justify-items:center;width:100%;overflow-wrap:break-word}
+#txt .ar{font-size:clamp(24px,calc(var(--w,180px)*.17),46px);line-height:1.45}#txt .ph{font-weight:600;font-size:clamp(17px,calc(var(--w,180px)*.105),28px);line-height:1.2}.tr{font-size:14px;color:var(--mut);line-height:1.3}
+#long{margin-top:8px;max-height:18vh;overflow-y:auto;display:grid;gap:4px;text-align:center}#long .ar{font-size:22px}#long .ph{font-weight:500;font-size:16px;line-height:1.35}
+#num{display:grid;justify-items:center}
+#num b{font:600 calc(min(var(--w,180px),240px)*1.35/var(--k,2))/1 var(--disp);font-variant-numeric:lining-nums tabular-nums;padding-top:.14em}
+#num span{font-size:15px;color:var(--mut)}
+#num.near b{color:var(--act)}
 #ctl{display:flex;justify-content:center;align-items:center;gap:22px;padding:8px 16px 12px}
 #ctl .ic{background:var(--panel);border:1px solid var(--line);width:50px;height:50px;color:var(--ink)}
 #auto{min-width:164px;min-height:54px;border-radius:27px}
@@ -94,7 +97,7 @@ input[type=range]{width:100%;accent-color:var(--act);min-height:44px}
 dialog{border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--ink);width:min(480px,calc(100% - 32px));padding:22px}dialog::backdrop{background:#1a0511b0}dialog form{display:grid;gap:14px}
 #toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:24px;padding:6px 8px 6px 20px;display:flex;align-items:center;gap:10px;min-height:46px;width:max-content;max-width:calc(100% - 24px);z-index:9;font-size:15px}#toast button{font-weight:600;min-height:40px;padding:0 14px;text-decoration:underline}
 @media(max-width:400px){.top .ic{width:40px}#ctl{gap:14px}}
-@media(max-height:560px){#txt{inset-block-start:26px}#ctl{padding-block:4px}nav button{min-height:50px}}
+@media(max-height:560px){#ctl{padding-block:4px}nav button{min-height:50px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -104,9 +107,9 @@ dialog{border:1px solid var(--line);border-radius:22px;background:var(--panel);c
   <button class="ic" id="lang" title="Arabe ou phonétique"></button>
   <button class="ic" id="qvoice" title="Voix" aria-label="Voix"><svg class="i"><use href="#voice"/></svg></button>
   <button class="ic" id="qvib" title="Vibration à chaque grain" aria-label="Vibration à chaque grain"><svg class="i"><use href="#vib"/></svg></button></div>
- <div id="prog"><div id="bars"></div><p class="mut" id="where"></p></div>
+ <div id="prog"><div id="bars"></div><p class="mut" id="where"></p><div id="long" tabindex="0" aria-label="Texte du zikr" hidden></div></div>
  <div id="plan"></div>
- <button id="stage"><canvas id="cv"></canvas><span id="txt"></span><span id="num"><b></b><span></span></span></button>
+ <button id="stage"><canvas id="cv"></canvas><span id="side"><span id="txt"></span><span id="num"><b></b><span></span></span></span></button>
  <div id="ctl"><button class="ic" id="undo" aria-label="Annuler le dernier grain" title="Annuler le dernier grain"><svg class="i"><use href="#undo-i"/></svg></button>
   <button class="btn go" id="auto"></button>
   <button class="ic" id="reset" aria-label="Recommencer à zéro" title="Recommencer à zéro"><svg class="i"><use href="#reset-i"/></svg></button></div>

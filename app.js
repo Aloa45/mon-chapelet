@@ -279,7 +279,7 @@ function byDay(){const o={};for(const d of Object.values(items()))if(d.t==='d')f
 function vSuivi(){const o=byDay(),t=o[day()]||0,goal=cfg().goal,D=[],now=new Date();
  for(let i=13;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);D.push({d,k:day(d),n:o[day(d)]||0})}
  const max=Math.max(1,...D.map(x=>x.n)),by={};let all=0,streak=0;
- for(const d of Object.values(items()))if(d.t==='d')for(const k in d.z){const e=by[k]||={name:'',n:0,done:0};e.name=items()[k]?.name||d.z[k].name;e.n+=d.z[k].n;e.done+=d.z[k].done;all+=d.z[k].n}
+ for(const d of Object.values(items()))if(d.t==='d')for(const k in d.z){const e=by[k]=by[k]||{name:'',n:0,done:0};e.name=items()[k]?.name||d.z[k].name;e.n+=d.z[k].n;e.done+=d.z[k].done;all+=d.z[k].n}
  for(let i=t?0:1;;i++){if(o[day(new Date(now.getFullYear(),now.getMonth(),now.getDate()-i))])streak++;else break}
  const R=Object.values(by).filter(x=>x.n).sort((a,b)=>b.n-a.n);
  $('#suivi').innerHTML=`<div class="in"><h1>Suivi</h1><section class="card set"><div class="row sp" style="align-items:flex-end"><div><div class="big">${t.toLocaleString('fr-FR')}</div><p>${t>1?'grains':'grain'} aujourd’hui${goal?`, objectif ${goal.toLocaleString('fr-FR')}`:''}</p></div><p class="mut">${streak?`${pl(streak,'jour')} de suite`:'Ta série de jours commence au premier grain'}<br>${pl(all,'grain')} en tout</p></div>

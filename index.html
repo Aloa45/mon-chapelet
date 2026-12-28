@@ -9,11 +9,16 @@
 <meta name="theme-color" content="#26091a"><meta name="apple-mobile-web-app-title" content="Chapelet"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f3dcd8,#26091a);--arch:light-dark(#fff5f0,#4a1430);--arch2:light-dark(#f8e4de,#300c20);
---panel:light-dark(#fff7f3,#3a1027);--field:light-dark(#fff,#270919);
---ink:light-dark(#3b0b20,#fdeee6);--mut:light-dark(#7a4153,#dcb0b8);--line:light-dark(#dfb9b6,#6b2c49);
---gold:light-dark(#a9731d,#e9b95c);--act:light-dark(#8f1340,#f0bd5e);--on:light-dark(#fff,#2b0a1b);
+
+
+
+
 --disp:"El Messiri",Georgia,serif;--ar:"Amiri","Traditional Arabic",serif}
+:root{--bg:#f3dcd8;--arch:#fff5f0;--arch2:#f8e4de;--panel:#fff7f3;--field:#fff;--ink:#3b0b20;--mut:#7a4153;--line:#dfb9b6;--gold:#a9731d;--act:#8f1340;--on:#fff;}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#26091a;--arch:#4a1430;--arch2:#300c20;--panel:#3a1027;--field:#270919;--ink:#fdeee6;--mut:#dcb0b8;--line:#6b2c49;--gold:#e9b95c;--act:#f0bd5e;--on:#2b0a1b;}}
+:root[data-theme=dark]{--bg:#26091a;--arch:#4a1430;--arch2:#300c20;--panel:#3a1027;--field:#270919;--ink:#fdeee6;--mut:#dcb0b8;--line:#6b2c49;--gold:#e9b95c;--act:#f0bd5e;--on:#2b0a1b;}
+:root[data-mode=light]{--bg:#f3dcd8;--arch:#fff5f0;--arch2:#f8e4de;--panel:#fff7f3;--field:#fff;--ink:#3b0b20;--mut:#7a4153;--line:#dfb9b6;--gold:#a9731d;--act:#8f1340;--on:#fff;}
+:root[data-mode=dark]{--bg:#26091a;--arch:#4a1430;--arch2:#300c20;--panel:#3a1027;--field:#270919;--ink:#fdeee6;--mut:#dcb0b8;--line:#6b2c49;--gold:#e9b95c;--act:#f0bd5e;--on:#2b0a1b;}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}

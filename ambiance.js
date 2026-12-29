@@ -222,12 +222,12 @@ function pose(b,x,y,h){b.style.cssText=`left:${x-h*.3125}px;top:${y-h*.05}px;wid
 /* l'encensoir est calculé une seule fois par taille, en arrière-plan */
 function coupe(c,h){const S=Math.min(720,Math.ceil(h*dpr()/16)*16);if(c.fait===S)return;c.fait=S;const met=({D,W,H})=>{if(c.fait!==S)return;c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(D,W),0,0)},ici=()=>setTimeout(()=>met(encensoir(S)),30);try{const w=new Worker('perles.js');w.onmessage=e=>{w.terminate();met(e.data)};w.onerror=()=>{w.terminate();ici()};w.postMessage({mat:'encensoir',S})}catch{ici()}}
 window.encensMaj=()=>{const on=cfg().encens&&view==='chapelet'&&$('#contempler').hidden;$('#encens').hidden=!on;if(!on){fum?.pause();return}
- const r=$('#stage').getBoundingClientRect(),w=r.width,h=r.height;if(!w||!h)return;if(!fum){try{fum=new Fumee($('#fum'))}catch{fum=null}if(!fum?.ok){$('#encens').hidden=true;return}}
- const bh=Math.min(h*.27,190),x=geo?24+(geo.xm-geo.d*.5-34)/2:w*.35,y=h-bh*.94-10;pose($('#baton'),x,y,bh);teinte(fum);const k=[w,h,x,y].map(Math.round).join();if(fum.cle!==k){fum.cle=k;fum.taille(w,h,{x:x/w,y:y/h,ech:Math.min(.95,w/h*1.25),f0:.70,f1:.93})}fum.marche()};
+ const r=$('#stage').getBoundingClientRect(),w=r.width,h=r.height;if(!w||!h)return;if(!fum){fum=new Fumee($('#fum'))}
+ const bh=Math.min(h*.19,140),x=geo?24+(geo.xm-geo.d*.5-34)/2:w*.35,y=h-bh*.94-10;pose($('#baton'),x,y,bh);teinte(fum);const k=[w,h,x,y].map(Math.round).join();if(fum.cle!==k){fum.cle=k;fum.taille(w,h,{x:x/w,y:y/h,ech:Math.min(.95,w/h*1.25),f0:.70,f1:.93})}fum.marche()};
 function zen(on){const z=$('#contempler');z.hidden=!on;if(!on){zfum?.pause();zlock?.release?.().catch(()=>{});zlock=null;encensMaj();return}
  const w=innerWidth,h=innerHeight,c=$('#zdec'),k=dpr(),g=c.getContext('2d'),n=sombre(),p=palette()[n?'sombre':'clair'];c.width=w*k;c.height=h*k;g.scale(k,k);const q=g.createRadialGradient(w/2,h*.45,10,w/2,h*.5,Math.max(w,h)*.7);q.addColorStop(0,p.arch);q.addColorStop(1,p.arch2);g.fillStyle=q;g.fillRect(0,0,w,h);if(palette().decor){g.save();palette().decor(g,w,h,p,n);g.restore()}
- try{zfum=zfum||new Fumee($('#zfum'))}catch{zfum=null}if(!zfum?.ok){z.hidden=true;return toast('La fumée ne peut pas s’afficher sur cet appareil')}
- const bh=Math.min(h*.24,230),y=h-bh-18;pose($('#zbat'),w/2,y+bh*.05,bh);teinte(zfum);zfum.taille(w,h,{x:.5,y:(y+bh*.05)/h,ech:Math.min(.86,w/h*1.5),f0:.86,f1:1});fum?.pause();zfum.marche();$('#zfin').focus({preventScroll:true});
+ zfum=zfum||new Fumee($('#zfum'));
+ const bh=Math.min(h*.17,165),y=h-bh-18;pose($('#zbat'),w/2,y+bh*.05,bh);teinte(zfum);zfum.taille(w,h,{x:.5,y:(y+bh*.05)/h,ech:Math.min(.86,w/h*1.5),f0:.86,f1:1});fum?.pause();zfum.marche();$('#zfin').focus({preventScroll:true});
  try{navigator.wakeLock?.request('screen').then(l=>$('#contempler').hidden?l.release():zlock=l,()=>{})}catch{}}
 A.zen=()=>zen(true);$('#contempler').onclick=()=>zen(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#contempler').hidden)zen(false)});
 addEventListener('resize',()=>{if(!$('#contempler').hidden)zen(true)});new ResizeObserver(()=>encensMaj()).observe($('#stage'));

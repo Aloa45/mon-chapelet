@@ -37,9 +37,9 @@ self.encensoir=function(S){const k=S/160,W=Math.round(100*k),H=S,D=new Uint8Clam
  const gx=176,gy=208,G=new Float32Array(gx*gy),x0=-1,y0=108,u=.25;for(let j=0;j<gy;j++)for(let i=0;i<gx;i++){const x=x0+i*u,y=y0+j*u;let m=1e9,c=1;for(let n=0,l=Q.length-1;n<Q.length;l=n++){const a=Q[n],b=Q[l],ex=b[0]-a[0],ey=b[1]-a[1],wx=x-a[0],wy=y-a[1],axe=a[0]<.01&&b[0]<.01,t=cl((wx*ex+wy*ey)/(ex*ex+ey*ey||1)),dx=wx-ex*t,dy=wy-ey*t;if(!axe)m=Math.min(m,dx*dx+dy*dy);const A=y>=a[1],B=y<b[1],C=ex*wy>ey*wx;if(A&&B&&C||!A&&!B&&!C)c=-c}G[j*gx+i]=(x<0?-1:c)*Math.sqrt(m)}
  const sd=(R,y)=>{const a=cl((R-x0)/u,0,gx-1.01),b=cl((y-y0)/u,0,gy-1.01),i=a|0,j=b|0,p=a-i,q=b-j,o=j*gx+i;return mx(mx(G[o],G[o+1],p),mx(G[o+gx],G[o+gx+1],p),q)+Math.max(0,R-42)+Math.max(0,y0-y)+Math.max(0,y-159)};
  const out=c=>Math.pow(1-Math.exp(-1.7*c),1/1.75),ss=2,Lx=-.5,Ly=-.62,Lz=.6;
- for(let j=0,o=0;j<H;j++)for(let i=0;i<W;i++,o+=4){let r=0,g=0,b=0,A=0;for(let q=0;q<ss*ss;q++){const X=(i+(q%ss+.5)/ss)/k-50,Y=(j+((q/ss|0)+.5)/ss)/k;let cr=0,cg=0,cb=0,al=0;
+ for(let j=0,o=0;j<H;j++)for(let i=0;i<W;i++,o+=4){let r=0,g=0,b=0,A=0;for(let q=0;q<ss*ss;q++){const X0=(i+(q%ss+.5)/ss)/k-50,Y0=(j+((q/ss|0)+.5)/ss)/k,X=X0/.4,Y=158-(158-Y0)/.4;let cr=0,cg=0,cb=0,al=0;
    /* ombre douce sous le pied */
-   {const e=Math.hypot(X/30,(Y-156.500)/4.2);al=.42*sm(1,.1,e)}
+   {const e=Math.hypot(X/30,(Y-156.500)/4.2);al=.3*sm(1,.1,e)}
    if(Y>106){/* rayon : la caméra regarde un peu de haut */
     let t=0,hit=0,x=X,y=0,z=0;const yb=PY+(Y-PY)*ct-45*st,zb=(Y-PY)*st+45*ct;for(let n=0;n<70;n++){y=yb+t*st;z=zb-t*ct;const d=sd(Math.hypot(x,z),y);if(d<.03){hit=1;break}t+=Math.max(.04,d*.8);if(t>95)break}
     if(hit){al=1;const R=Math.hypot(x,z)||1e-4,e=.3,dr=sd(R+e,y)-sd(R-e,y),dy=sd(R,y+e)-sd(R,y-e),an=Math.atan2(x,z);let nx=dr*x/R,ny=dy,nz=dr*z/R;
@@ -48,14 +48,14 @@ self.encensoir=function(S){const k=S/160,W=Math.round(100*k),H=S,D=new Uint8Clam
      else{/* or ciselé : pétales sur la panse, perlage sous le bord */
       const tg0=R>35.6?1:0,pet=sm(121,125,y)*sm(143,137,y),tg=sm(115.300,116,y)*sm(117.400,116.700,y),ft=sm(152,153,y)*sm(155,154.200,y),c1=Math.cos(an),s1=Math.sin(an),pa=an*9,arc=Math.abs(Math.sin(pa)),bo=(.50*Math.sin(pa*2)*pet+.75*Math.sin(an*52)*tg*tg0+.40*Math.sin(an*20)*ft);nx+=bo*c1;nz-=bo*s1;ny+=pet*.35*(sm(.5,1,arc)-.4);
       const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;/* repère caméra */const cy=ny*ct+nz*st,cz=nz*ct-ny*st,rx=2*cz*nx,ry=2*cz*cy,rz=2*cz*cz-1,gr=.94+.12*noise3(x*1.4,y*1.4,z*1.4),oc=(.35+.65*sm(-.05,.5,cz))*(R<13&&y>143?.55+.45*sm(5,12,R):1)*(R<35.500&&y<119?.35+.65*sm(118.500,112.500,y):1);
-      const v=Math.min(3.2,env(rx,ry,rz,.16)*1.35+.55*Math.pow(cl(nx*Lx+cy*Ly+cz*Lz),6))*(.25+.75*sm(.02,.5,Math.abs(ry+.12)))*oc*gr+.045;cr=v;cg=Math.pow(v,1.18)*.56;cb=Math.pow(v,1.6)*.17}}}
+      const v=Math.min(3.2,env(rx,ry,rz,.16)*1.35+.55*Math.pow(cl(nx*Lx+cy*Ly+cz*Lz),6))*(.25+.75*sm(.02,.5,Math.abs(ry+.12)))*oc*gr+.045;/* bronze sombre et patiné : il ne doit pas attirer l'œil */const w=.03+Math.min(v,1.5)*.13;cr=w;cg=w*.70;cb=w*.46}}}
    /* bâton : tige de bambou, pâte d'encens grenue, anneau de braise, cendre qui se courbe */
-   if(Y<118.300){const nu=Y>99,cou=Y<7.6?(7.6-Y):0,cx=.020*cou*cou+.05*cou*0,rg=(nu?.52:.98)*(Y<7.6?.92+.10*(noise3(X*2,Y*2.2,3)-.5)*4:1)+(nu?0:.10*(noise3(X*3,Y*1.8,1)-.5)),d=X-cx;
-    if(Y>1.6+.5*noise3(X*4,1,1)&&Math.abs(d)<rg){const a=d/rg,nz=Math.sqrt(1-a*a),li=.16+.95*Math.pow(cl(a*-.62+nz*.62),1.300)+.22*sm(.6,1,a),n=noise3(d*5+9,Y*4.500,nz*4),n2=noise3(d*2,Y*.9,5);al=1;
-     if(Y<7){const h=(.42+.42*n+.18*n2)*li*(n>.78?.55:1);cr=h*.95+.10*sm(4,7,Y);cg=h*.93+.03*sm(4,7,Y);cb=h*.93}
-     else if(Y<9.600){const c=sm(9.600,8.600,Y+n*.8)*sm(6.700,7.500,Y+n2*.6),f=.35+1.5*n*n;cr=c*(2.4*f+.7)+.05;cg=c*(.95*f*f+.10)+.03;cb=c*.16*f+.02}
-     else if(nu){const h=li*(.75+.35*noise3(d*7,Y*.35,2));cr=.52*h;cg=.31*h;cb=.14*h}
-     else{const h=li*(.55+.75*n)*(.75+.4*n2)*mx(.35,1,sm(9.500,14,Y)),gl=.35*Math.exp(-(Y-9.500)*.55);cr=.25*h+gl;cg=.125*h+gl*.28;cb=.070*h+gl*.04}}}
+   if(Y0<142.200){const nu=Y0>124,cou=Y0<7.6?(7.6-Y0):0,cx=.020*cou*cou+.05*cou*0,rg=(nu?.52:.98)*(Y0<7.6?.92+.10*(noise3(X0*2,Y0*2.2,3)-.5)*4:1)+(nu?0:.10*(noise3(X0*3,Y0*1.8,1)-.5)),d=X0-cx;
+    if(Y0>1.6+.5*noise3(X0*4,1,1)&&Math.abs(d)<rg){const a=d/rg,nz=Math.sqrt(1-a*a),li=.16+.95*Math.pow(cl(a*-.62+nz*.62),1.300)+.22*sm(.6,1,a),n=noise3(d*5+9,Y0*4.500,nz*4),n2=noise3(d*2,Y0*.9,5);al=1;
+     if(Y0<7){const h=(.42+.42*n+.18*n2)*li*(n>.78?.55:1);cr=h*.95+.10*sm(4,7,Y0);cg=h*.93+.03*sm(4,7,Y0);cb=h*.93}
+     else if(Y0<9.600){const c=sm(9.600,8.600,Y0+n*.8)*sm(6.700,7.500,Y0+n2*.6),f=.35+1.5*n*n;cr=c*(2.4*f+.7)+.05;cg=c*(.95*f*f+.10)+.03;cb=c*.16*f+.02}
+     else if(nu){const h=li*(.75+.35*noise3(d*7,Y0*.35,2));cr=.52*h;cg=.31*h;cb=.14*h}
+     else{const h=li*(.55+.75*n)*(.75+.4*n2)*mx(.35,1,sm(9.500,14,Y0)),gl=.35*Math.exp(-(Y0-9.500)*.55);cr=.25*h+gl;cg=.125*h+gl*.28;cb=.070*h+gl*.04}}}
    r+=out(cr)*al;g+=out(cg)*al;b+=out(cb)*al;A+=al}
   if(A){D[o]=255*r/A;D[o+1]=255*g/A;D[o+2]=255*b/A;D[o+3]=255*A/ss/ss}}
  return{D,W,H}};

@@ -92,32 +92,44 @@ const SOUR=`1|Al-Fatihah|الفاتحة
 114|An-Nas|الناس`.split('\n').map(x=>x.split('|')).map(([n,f,a])=>({n:+n,f,a}));
 
 /* ---------- Mélange : pluie, oiseaux, feu, ondes binaurales ---------- */
-const NAT={pluie:['Pluie','Averse douce et gouttes','rain'],oiseaux:['Oiseaux','Matin dans la forêt','bird'],feu:['Feu de cheminée','Bois qui crépite','fire'],bin:['Sons binauraux','À écouter avec un casque','wave']};
+const NAT={pluie:['Pluie','Sur les feuilles, au petit matin','rain'],oiseaux:['Oiseaux','Forêt au printemps','bird'],feu:['Feu de cheminée','Bois qui crépite','fire'],bin:['Sons binauraux','À écouter avec un casque','wave']};
 const OND={sommeil:['Sommeil',2.5],meditation:['Méditation',6],detente:['Détente',10]};
-const lanes={},pret={},enCours={};let bus=null,fin=0,minT=0;
+const lanes={},pistes={};let bus=null,fin=0,minT=0;
 const ambOn=()=>Object.keys(NAT).filter(k=>lanes[k]);
 /* sur iPhone, le bouton silencieux couperait ces sons sans cette ligne */
 const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
-function calcul(nom){if(pret[nom])return Promise.resolve(pret[nom]);if(enCours[nom])return enCours[nom];const R=audio().sampleRate;
- return enCours[nom]=new Promise((ok,no)=>{const ici=()=>setTimeout(()=>{try{ok(nature(nom,R))}catch(e){no(e)}},30);
-  try{const w=new Worker('nature.js');w.onmessage=e=>{w.terminate();e.data.err?no(Error(e.data.err)):ok([e.data.l,e.data.r])};w.onerror=()=>{w.terminate();ici()};w.postMessage({nom,R})}catch{ici()}})
- .then(([l,r])=>{const b=audio().createBuffer(2,l.length,R);b.copyToChannel(l,0);b.copyToChannel(r,1);return pret[nom]=b}).finally(()=>delete enCours[nom])}
+/* longs enregistrements de terrain (sons/*.mp3), lus au fil de l’eau : rien n’est chargé d’avance */
+const SONS={pluie:20975565,oiseaux:25083861,feu:26060205},CS='sons-1',fichier=k=>new URL('sons/'+k+'.mp3',document.baseURI).href;let gardes=new Set(),sdl=null,sP=0;
+async function listerSons(){try{if(window.caches)gardes=new Set((await(await caches.open(CS)).keys()).map(r=>r.url.match(/(\w+)\.mp3/)[1]))}catch{}majAmb()}
+/* une piste par son, branchée une seule fois sur le mélangeur */
+function piste(k){if(pistes[k])return pistes[k];const e=new Audio();e.loop=true;e.preload='auto';const p=pistes[k]={e,n:audio().createMediaElementSource(e)};return p}
+async function joue(k,l){const{e,n}=piste(k);n.disconnect();n.connect(l.g);l.e=e;
+ if(!e.src||e.error){let u=fichier(k);if(gardes.has(k))try{const r=await(await caches.open(CS)).match(u);if(r)u=URL.createObjectURL(await r.blob())}catch{}
+  e.src=u;/* départ à un endroit différent à chaque fois */e.addEventListener('loadedmetadata',()=>{if(isFinite(e.duration))e.currentTime=Math.random()*e.duration*.9},{once:true})}
+ await e.play()}
+async function garderSons(){if(sdl){sdl.abort();return}if(!window.caches)return toast('Cet appareil ne permet pas de garder les sons');sdl=new AbortController();sP=0;majAmb();
+ try{const c=await caches.open(CS),L=Object.keys(SONS).filter(k=>!gardes.has(k)),tot=L.reduce((a,k)=>a+SONS[k],0);let fait=0;
+  for(const k of L){const r=await fetch(fichier(k),{signal:sdl.signal});if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),P=[];let n=0;
+   for(;;){const{done,value}=await rd.read();if(done)break;P.push(value);n+=value.length;const p=Math.min(99,Math.floor((fait+n)/tot*100));if(p!==sP){sP=p;const b=$('#s-dl');if(b)b.textContent=`Annuler (${p} %)`}}
+   if(n!==SONS[k])throw Error('incomplet');fait+=n;await c.put(fichier(k),new Response(new Blob(P,{type:'audio/mpeg'}),{headers:{'content-type':'audio/mpeg'}}));gardes.add(k)}
+  toast('Les trois sons sont gardés : ils marchent sans internet')}
+ catch(e){if(e.name!=='AbortError')toast(e.name==='QuotaExceededError'?'Plus assez de place sur cet appareil':'Le téléchargement n’a pas abouti. Réessaie avec une bonne connexion')}
+ sdl=null;majAmb()}
 function ondes(sortie){const a=audio(),t=a.currentTime,G=[],osc=(f,g,vers)=>{const o=a.createOscillator(),v=a.createGain();o.frequency.value=f;v.gain.value=g;o.connect(v).connect(vers);o.start(t);G.push(o);return o};
  const m=a.createChannelMerger(2),g=a.createGain(),d=a.createGain(),o=a.createGain();g.connect(m,0,0);d.connect(m,0,1);o.gain.value=1;m.connect(o).connect(sortie);
  const b=(OND[cfg().onde]||OND.meditation)[1],P=[[144,.34],[216,.17],[288,.07]].map(([f,v])=>{osc(f-b/2,v,g);return[osc(f+b/2,v,d),f]});
  /* respiration lente du son, environ six par minute */
  osc(.1,.16,o.gain);osc(72,.12,g);osc(72,.12,d);
  return{stop:x=>G.forEach(n=>{try{n.stop(x)}catch{}}),onde(b2){P.forEach(([x,f])=>x.frequency.setTargetAtTime(f-b/2+b2,audio().currentTime,.6))}}}
-const niveau=(k,v)=>v*v*(k==='bin'?.5:1.9);
+const niveau=(k,v)=>v*v*{bin:.5,pluie:4,oiseaux:5,feu:5}[k];
 async function lane(k,on){
- if(!on){const l=lanes[k];delete lanes[k];if(l?.g){const t=ac.currentTime;l.g.gain.cancelScheduledValues(t);l.g.gain.setTargetAtTime(0,t,.35);l.src.stop(t+2.2)}return}
+ if(!on){const l=lanes[k];delete lanes[k];if(l?.g){const t=ac.currentTime;l.g.gain.cancelScheduledValues(t);l.g.gain.setTargetAtTime(0,t,.35);l.src?.stop(t+2.2);if(l.e)setTimeout(()=>{if(!lanes[k])l.e.pause()},2000)}return}
  if(lanes[k])return;const a=audio(),l=lanes[k]={};session('playback');
- try{const buf=k==='bin'?null:await calcul(k);if(lanes[k]!==l)return;
-  if(!bus){bus=a.createDynamicsCompressor();bus.threshold.value=-9;bus.ratio.value=6;bus.attack.value=.004;bus.release.value=.3;bus.connect(a.destination)}
+ try{if(!bus){bus=a.createDynamicsCompressor();bus.threshold.value=-9;bus.ratio.value=6;bus.attack.value=.004;bus.release.value=.3;bus.connect(a.destination)}
   l.g=a.createGain();l.g.gain.value=0;l.g.connect(bus);
-  if(buf){const n=a.createBufferSource();n.buffer=buf;n.loop=true;n.connect(l.g);n.start(0,Math.random()*buf.duration);l.src=n}else l.src=ondes(l.g);
-  l.g.gain.setTargetAtTime(niveau(k,cfg().amb[k]),a.currentTime,.8)
- }catch{if(lanes[k]===l)delete lanes[k];toast('Ce son n’a pas pu être préparé sur cet appareil')}
+  if(k==='bin')l.src=ondes(l.g);else{l.attend=true;majAmb();await joue(k,l);l.attend=false;if(lanes[k]!==l)return}
+  l.g.gain.cancelScheduledValues(0);l.g.gain.setTargetAtTime(niveau(k,cfg().amb[k]),a.currentTime,.8)
+ }catch(e){if(lanes[k]===l)delete lanes[k];if(e.name!=='AbortError')toast(navigator.onLine?'Ce son ne se charge pas pour le moment':'Pas d’internet : garde d’abord les sons sur ton téléphone')}
  majAmb()}
 const memo=()=>setCfg({mix:ambOn()});
 
@@ -173,7 +185,9 @@ function vAmb(){const c=cfg(),q=qs(),s=sour(q.n),jo=qJoue(),on=ambOn(),g=gardees
   <div class="row">${dlN===q.n?`<button class="btn" id="q-dl" data-a="qannul"><span>Annuler (${dlP} %)</span></button>`:g?`<button class="btn" data-a="qoubli">${ico('bin')}Retirer du téléphone</button>`:`<button class="btn" data-a="qgarde">${ico('down')}Garder pour écouter sans internet</button>`}</div>
   <p class="mut">91 sourates disponibles, ✓ celles gardées sur cet appareil. Audio diffusé par mp3quran.net.</p>`
  :`<p>Le Coran ne peut pas jouer dans cette version privée. Il est dans la version du site : <a href="https://aloa45.github.io/mon-chapelet/">aloa45.github.io/mon-chapelet</a></p>`}</section>
- <section class="card set"><h2>Sons relaxants</h2>${Object.entries(NAT).map(([k,m])=>{const l=lanes[k];return`<div class="son${l?' on':''}"><button data-a="son" data-n="${k}" aria-pressed="${!!l}"><span class="rond">${ico(m[2])}</span><span><b>${m[0]}</b><span class="mut">${l&&!l.g?'Préparation du son…':m[1]}</span></span></button><input type="range" data-amb="${k}" min="0" max="1" step="0.01" value="${c.amb[k]}" aria-label="Volume : ${m[0]}"></div>`}).join('')}
+ <section class="card set"><h2>Sons relaxants</h2>${Object.entries(NAT).map(([k,m])=>{const l=lanes[k];return`<div class="son${l?' on':''}"><button data-a="son" data-n="${k}" aria-pressed="${!!l}"><span class="rond">${ico(m[2])}</span><span><b>${m[0]}</b><span class="mut">${l?.attend?'Chargement…':m[1]}</span></span></button><input type="range" data-amb="${k}" min="0" max="1" step="0.01" value="${c.amb[k]}" aria-label="Volume : ${m[0]}"></div>`}).join('')}
+  ${!window.caches||!enLigne?'':Object.keys(SONS).every(k=>gardes.has(k))?'<p class="mut">✓ Pluie, oiseaux et feu sont gardés sur cet appareil : ils marchent sans internet.</p>':`<div><button class="btn" id="s-dl" data-a="songarde">${sdl?`Annuler (${sP} %)`:`${ico('down')}Garder hors ligne (${Math.round(Object.keys(SONS).reduce((a,k)=>a+(gardes.has(k)?0:SONS[k]),0)/1e6)} Mo)`}</button></div>`}
+  <p class="mut">Vrais enregistrements de terrain, libres de droits : pluie et oiseaux par Øivind Weingaarde et mike, feu par Piotrek Zyla, Matt Todd, Heckfricker et Hoerma.</p>
   ${opt('Ondes binaurales','Chaque oreille reçoit une note un peu différente. Ne les écoute pas en conduisant.',`<div class="seg">${Object.entries(OND).map(([k,o])=>`<button data-a="onde" data-n="${k}" aria-pressed="${c.onde===k}">${o[0]}</button>`).join('')}</div>`)}</section>
  <section class="card set">${opt('Arrêt automatique',fin?`Tout s’arrêtera à ${new Date(fin).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}.`:'Le son baisse doucement puis s’arrête.',`<div class="seg">${[0,15,30,60].map(n=>`<button data-a="minut" data-n="${n}" aria-pressed="${minT===n}">${n===60?'1 h':n?n+' min':'Jamais'}</button>`).join('')}</div>`)}</section></div>`;
  if(enLigne){temps();qa.volume=c.qvol;/* iPhone : le volume d’une piste ne se règle pas depuis une page */if(c.qvol<1&&qa.volume===1){const l=$('#qvol').closest('label');l.outerHTML='<p class="mut">Pour le volume du Coran, utilise les boutons de ton téléphone, puis ajuste les autres sons ci-dessous.</p>'}}}
@@ -187,7 +201,7 @@ function minuterie(n){clearInterval(minH);minT=n;fin=n?Date.now()+n*6e4:0;if(bai
   if(r<2e4){baisse=1;const x=r/2e4;for(const k of ambOn())lanes[k].g?.gain.setTargetAtTime(niveau(k,cfg().amb[k])*x,ac.currentTime,.5);if(qa)qa.volume=cfg().qvol*x}},1000)}
 V.ambiance=vAmb;
 Object.assign(A,{son(b){const k=b.dataset.n;lane(k,!lanes[k]);memo();majAmb()},onde(b){setCfg({onde:b.dataset.n});lanes.bin?.src?.onde?.(OND[b.dataset.n][1]);if(!lanes.bin){lane('bin',true);memo()}majAmb()},
- ambstop:toutArreter,minut(b){minuterie(+b.dataset.n);majAmb()},qjeu(){qJoue()?qPause():qPlay()},qprev(){qSaut(-1)},qnext(){qSaut(1)},qgarde(){telecharge(qs().n)},qannul(){dlA?.abort()},
+ songarde:garderSons,ambstop:toutArreter,minut(b){minuterie(+b.dataset.n);majAmb()},qjeu(){qJoue()?qPause():qPlay()},qprev(){qSaut(-1)},qnext(){qSaut(1)},qgarde(){telecharge(qs().n)},qannul(){dlA?.abort()},
  async qoubli(){const n=qs().n;try{await(await caisse()).delete(url(n))}catch{}gardees.delete(n);majAmb();toast('Sourate retirée de cet appareil')}});
 $('#ambiance').addEventListener('input',e=>{const t=e.target;if(t.dataset.amb){const k=t.dataset.amb,v=+t.value;setCfg({amb:{...cfg().amb,[k]:v}});lanes[k]?.g?.gain.setTargetAtTime(niveau(k,v),ac.currentTime,.06)}
  else if(t.id==='qvol'){qa.volume=+t.value;setCfg({qvol:+t.value});$('#o-qvol').textContent=Math.round(t.value*100)}else if(t.id==='q-pos'){t.dataset.pris=1;$('#q-t').textContent=mmss(+t.value)}});
@@ -196,5 +210,6 @@ $('#ambiance').addEventListener('change',e=>{const t=e.target;if(t.id==='q-pos')
 $('#qamb').onclick=()=>{if(ambOn().length||qJoue()){toutArreter();toast('Ambiance arrêtée','Régler',()=>show('ambiance'));return}
  const c=cfg(),q=c.mixq&&qa;if(!c.mix.length&&!q)return show('ambiance');c.mix.forEach(k=>NAT[k]&&lane(k,true));if(q)qPlay();majAmb();toast('Ambiance relancée','Régler',()=>show('ambiance'))};
 /* au retour d’un appel ou de l’écran verrouillé, le son reprend */
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ambOn().length)audio()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ambOn().length){audio();for(const k of ambOn())lanes[k].e?.paused&&lanes[k].e.play().catch(()=>{})}});
 majAmb();
+if(enLigne)listerSons();

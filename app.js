@@ -102,10 +102,10 @@ const one=z=>z.steps.reduce((a,s)=>a+s.n,0),total=z=>one(z)*z.rep;
 const pos=()=>Math.min(prog().p[cur().k]||0,total(cur()));
 function loc(z,p){const o=one(z);if(p>=total(z)){const i=z.steps.length-1;return{done:true,r:z.rep-1,i,c:z.steps[i].n,n:z.steps[i].n}}
  const r=o===Infinity?0:Math.floor(p/o);let q=r?p-r*o:p,i=0;while(q>=z.steps[i].n)q-=z.steps[i++].n;return{done:false,r,i,c:q,n:z.steps[i].n}}
-let hold=0,auto=0,wait=null,spoke=false;
+let auto=0,wait=null,spoke=false;
 function sayNow(up){if(!wait||(!up&&!spoke))return;const f=wait;wait=null;spoke=true;f()}
 function saySoon(f){if(grab&&grab.moved){wait=f;setTimeout(sayNow,90)}else{spoke=true;f()}}
-function here(){const z=cur(),p=pos();if(!hold)return loc(z,p);const l=loc(z,p-1);return{...l,c:l.c+1}}
+const here=()=>loc(cur(),pos());
 const down=z=>(z.k==='free'?cfg().dirF:cfg().dirZ)==='down'&&one(z)!==Infinity;
 function setPos(p){const g=prog(),z=cur();touched=true;put({...g,cur:z.k,p:{...g.p,[z.k]:p}})}
 function log(n,done=0){const z=cur(),k=`d-${day()}-${store.dev}`,d=clone(items()[k]||{k,t:'d',date:day(),z:{}}),e=d.z[z.k]||{n:0,done:0};
@@ -113,28 +113,29 @@ function log(n,done=0){const z=cur(),k=`d-${day()}-${store.dev}`,d=clone(items()
 function voiceFor(z,s,shown){const m=cfg().voice;if(m==='num')sayNum(shown);else if(m==='txt')s.ar||s.ph?sayText(s):sayNum(shown);else if(m==='rec')s.id==='free'?sayNum(shown):sayRec(s)}
 function announce(){const l=here(),s=cur().steps[l.i],c=cfg();if(c.voice!=='off'&&c.announce&&!l.done&&!l.c&&s.id!=='free')c.voice==='rec'?sayRec(s):sayText(s)}
 function tap(){
- const z=cur(),p=pos();if(hold||p>=total(z))return false;
+ const z=cur(),p=pos();if(p>=total(z))return false;
  const c=cfg(),l=loc(z,p),n=l.c+1,rem=l.n-n,s=z.steps[l.i],last=p+1>=total(z);
- setPos(p+1);log(1,last?1:0);saySoon(()=>voiceFor(z,s,down(z)?rem:n));kick();
+ setPos(p+1);log(1,last?1:0);saySoon(()=>{voiceFor(z,s,down(z)?rem:n);
+  /* fin d’étape : le nom de la suivante s’enchaîne derrière la voix, sans jamais bloquer le comptage */
+  if(!rem&&!last)speech.then(()=>{if(pos()===p+1&&cur().k===z.k&&view==='chapelet'&&(!auto||c.voice==='num'))announce()})});kick();
  if(c.tick)safe(snd.tick);
- if(rem===0){safe(last?snd.end:snd.step);if(c.vibEnd)vib(last?[120,80,120,80,260]:[110,70,110]);
-  if(last)stopAuto();else hold=setTimeout(()=>{hold=0;paint();announce()},1300)}
+ if(rem===0){safe(last?snd.end:snd.step);if(c.vibEnd)vib(last?[120,80,120,80,260]:[110,70,110]);if(last)stopAuto()}
  else if(c.alert&&rem===c.alert){safe(snd.near);if(c.vibEnd)vib([50,60,50]);else if(c.vibBead)vib(22)}
  else if(c.vibBead)vib(22)
  paint();return true}
-function undo(){const z=cur(),p=pos();if(!p)return;clearTimeout(hold);hold=0;stopAuto();hush();log(-1,p>=total(z)?-1:0);setPos(p-1);paint()}
-function reset(ask=true){const p=pos(),k=cur().k;if(!p)return;clearTimeout(hold);hold=0;stopAuto();hush();setPos(0);paint();
+function undo(){const z=cur(),p=pos();if(!p)return;stopAuto();hush();log(-1,p>=total(z)?-1:0);setPos(p-1);paint()}
+function reset(ask=true){const p=pos(),k=cur().k;if(!p)return;stopAuto();hush();setPos(0);paint();
  if(ask)toast('Compteur remis à zéro','Annuler',()=>{if(cur().k===k&&pos()===0){setPos(p);paint()}})}
 let lock=null;
 function stopAuto(){if(!auto)return;auto=0;lock?.release?.().catch(()=>{});lock=null;paint()}
 async function startAuto(){if(pos()>=total(cur()))reset(false);const me=auto=uid();paint();safe(()=>audio());
  try{navigator.wakeLock?.request('screen').then(l=>auto===me?lock=l:l.release(),()=>{})}catch{}
  let t=Date.now();announce();
- for(;;){await speech;while(hold&&auto===me)await sleep(60);await speech;
+ for(;;){await speech;
   while(auto===me&&Date.now()-t<cfg().tempo*1000)await sleep(40);
   if(auto!==me||view!=='chapelet')break;t=Date.now();if(!tap())break}
  if(auto===me)stopAuto()}
-function choose(k){clearTimeout(hold);hold=0;stopAuto();hush();const g=prog();touched=true;const p={...g.p};if((p[k]||0)>0){const z=items()[k];if(p[k]>=(k==='free'?cfg().target||Infinity:total(z)))p[k]=0}
+function choose(k){stopAuto();hush();const g=prog();touched=true;const p={...g.p};if((p[k]||0)>0){const z=items()[k];if(p[k]>=(k==='free'?cfg().target||Infinity:total(z)))p[k]=0}
  put({...g,cur:k,p});show('chapelet');announce()}
 
 /* ---------- Perles : lumière et matière calculées pixel par pixel ---------- */
@@ -205,12 +206,12 @@ function strip(c,mat,n){const k=dpr(),w=c.clientWidth||220,h=c.clientHeight||60,
  for(let i=0;i<n;i++){const t=(i+.5)/n,X=w*t,Y=n===1?h/2:h*(.35+1.2*t*(1-t));x.drawImage(bead(mat,r,n===1?0:i%4),X-r,Y-r,r*2,r*2)}}
 
 /* ---------- Le doigt tire la perle le long du fil : un seul grain par geste ---------- */
-const stage=$('#stage'),free=()=>!hold&&pos()<total(cur());
+const stage=$('#stage'),free=()=>pos()<total(cur());
 function pull(){const h=grab,{S0,S1,d}=geo;let s=h.want;
  if(h.k>=K){const n=h.k-K;s=Math.max(s,rest(h.k)-d*.12);
   if(s+n*d>=S1-d*.75){if(!h.used&&free()){h.used=1;h.s=s;tap();if(h.k>=K)s=Math.min(s,S1-d*1.05-(h.k-K)*d)}else s=S1-d*(h.used?1.05:.95)-n*d}}
  else{const n=K-1-h.k;s=Math.min(s,rest(h.k)+d*.3);
-  if(s-n*d<=S0+d*1.02){if(h.used!==-1&&(!h.used||h.k===K-1)&&!divider(cur(),K-1)&&!hold){h.used=h.used?0:-1;h.s=s;undo()}else s=S0+d*1.02+n*d}}
+  if(s-n*d<=S0+d*1.02){if(h.used!==-1&&(!h.used||h.k===K-1)&&!divider(cur(),K-1)){h.used=h.used?0:-1;h.s=s;undo()}else s=S0+d*1.02+n*d}}
  h.s=s;run()}
 const local=(h,e)=>e.clientY-h.top;
 stage.addEventListener('pointerdown',e=>{if(e.button||!geo)return;if(grab){if(grab.id===e.pointerId||e.timeStamp-grab.lt>1500)grab=null;else return}
@@ -232,7 +233,7 @@ const drop=e=>{const h=grab;if(!h||h.id!==e.pointerId)return;grab=null;const don
  if(!h.moved||(quick&&!h.used)){if(!stop&&Math.abs(e.clientX-h.x0)<30)tap()}
  else if(!h.used){const v=e.timeStamp-h.lt>100?0:h.v,{S0,S1,d}=geo;
   if(h.k>=K){if(h.s+(h.k-K)*d>S0+d*.38||(v>.25&&dy>14))tap()}
-  else if((h.s-(K-1-h.k)*d<S1-d*.5||(v<-.4&&dy<-20))&&!divider(cur(),K-1)&&!hold)undo()}
+  else if((h.s-(K-1-h.k)*d<S1-d*.5||(v<-.4&&dy<-20))&&!divider(cur(),K-1))undo()}
  done()};
 stage.addEventListener('pointerup',drop);stage.addEventListener('pointercancel',drop);
 stage.addEventListener('click',e=>{if(e.detail)return;if(auto)stopAuto();else tap()});
@@ -244,7 +245,7 @@ function paint(){const z=cur(),l=here(),s=z.steps[l.i],c=cfg(),dn=down(z),rem=l.
  $('#name span').textContent=z.name;
  const h=textHTML(s);if(h!==lastTxt){lastTxt=h;const long=(s.ar||'').length>70||(s.ph||'').length>60||(s.tr||'').length>90;$('#txt').innerHTML=long?'':h;$('#long').innerHTML=long?h:'';$('#long').hidden=!long;$('#long').scrollTop=0}
  const shown=String(dn?rem:l.c);$('#num b').textContent=shown;$('#num').style.setProperty('--k',Math.max(2,shown.length));
- $('#num span').textContent=l.done?'Zikr terminé':hold?'Étape terminée':l.n===Infinity?'sans limite':`sur ${l.n.toLocaleString('fr-FR')}`;
+ $('#num span').textContent=l.done?'Zikr terminé':l.n===Infinity?'sans limite':`sur ${l.n.toLocaleString('fr-FR')}`;
  $('#num').classList.toggle('near',!!c.alert&&rem<=c.alert);
  $('#bars').innerHTML=z.steps.map((x,i)=>`<i style="flex:${x.n===Infinity?1:x.n}"><b style="width:${x.n===Infinity?0:l.done||i<l.i?100:i>l.i?0:l.c/x.n*100}%"></b></i>`).join('');
  $('#where').textContent=l.done?'Taqabbal Allah. Tu peux recommencer ou choisir un autre zikr.':[z.steps.length>1&&`Étape ${l.i+1} sur ${z.steps.length}`,z.rep>1&&`série ${l.r+1} sur ${z.rep}`,z.steps[l.i+1]&&`ensuite ${z.steps[l.i+1].n} × ${z.steps[l.i+1].ph||z.steps[l.i+1].ar}`].filter(Boolean).join(', ')||'Tire une perle vers le bas, ou touche l’écran';
@@ -291,7 +292,7 @@ function saveZ(){const e=$('#z-err'),i=draft.steps.findIndex(s=>!s.ph.trim()&&!s
  const f=z=>z&&JSON.stringify([z.rep,z.steps.map(s=>[s.id,s.n])]),z={k:draft.k,t:'z',name:draft.name.trim()||steps[0].ph||steps[0].ar,rep,steps,at:old?.at||Date.now()};
  if(old&&f(old)!==f(z)&&prog().p[z.k]){const g=prog();put({...g,p:{...g.p,[z.k]:0}})}
  put(z);draft=null;keep();show('zikrs');toast('Zikr enregistré','Commencer',()=>choose(z.k))}
-async function gotSound(k){delete cut[k];try{await loadMine(k)}catch(e){await tx('readwrite',s=>s.delete('son-'+k));recKeys.delete('son-'+k);delete recs['son-'+k];throw e}setCfg({[MINE[k][1]]:'mine'});safe(snd[k]);toast('Ton son est prêt')}
+async function gotSound(k){delete cut[k];try{await loadMine(k)}catch(e){await tx('readwrite',s=>s.delete('son-'+k));recKeys.delete('son-'+k);delete recs['son-'+k];throw e}setCfg({[MINE[k][1]]:'mine',...(k==='tick'?{tick:true}:{})});safe(snd[k]);toast('Ton son est prêt')}
 const redraw=()=>{if(view==='editeur')vEdit();else if(view==='reglages')show(view)};
 async function record(id,k){if(recd){recd.m.stop();return}
  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:k?{echoCancellation:false,noiseSuppression:false,autoGainControl:false}:true})}catch{toast('Micro indisponible ici. Choisis plutôt un fichier audio.');return}
@@ -323,7 +324,7 @@ function vSuivi(){const o=byDay(),t=o[day()]||0,goal=cfg().goal,D=[],now=new Dat
  <section class="card set"><h2>Par zikr</h2>${R.length?R.map(x=>`<div class="hz"><span>${esc(x.name)}</span><span class="mut">${x.n.toLocaleString('fr-FR')}, terminé ${x.done} fois</span><div class="meter"><i style="width:${x.n/R[0].n*100}%"></i></div></div>`).join(''):'<p class="mut">Tes totaux apparaîtront ici dès que tu auras compté.</p>'}</section></div>`}
 
 /* ---------- Réglages ---------- */
-const seg=(k,o)=>`<div class="seg">${o.map(([v,l])=>`<button data-a="cfg" data-c="${k}" data-v="${v}" aria-pressed="${String(cfg()[k])===String(v)}">${l}</button>`).join('')}</div>`;
+const seg=(k,o)=>`<div class="seg">${o.map(([v,l])=>`<button data-a="cfg" data-c="${k}" data-v="${v}" aria-pressed="${String(k==='bead'&&!cfg().tick?'off':cfg()[k])===String(v)}">${l}</button>`).join('')}</div>`;
 const opt=(t,h,c)=>`<div class="opt"><div>${t}${h?`<p class="mut">${h}</p>`:''}</div>${c}</div>`;
 const sw=(k,l)=>`<input type="checkbox" class="sw" id="s-${k}" data-s="${k}" aria-label="${l}" ${cfg()[k]?'checked':''}>`;
 let dl=window.claude?null:{async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}};
@@ -336,7 +337,7 @@ function vRegl(){const c=cfg(),vs=voices(c.vlang),hasV=!!ss||!!tts;
  <section class="card set"><h2>Voix</h2>${opt('La voix dit',hasV?'':'Cet appareil ne propose pas de voix. Ta voix enregistrée fonctionne.',seg('voice',[['off','Rien'],['num','Les nombres'],['txt','Le zikr'],['rec','Ma voix']]))}${opt('Annoncer chaque étape','Dire le texte au début de l’étape.',sw('announce','Annoncer chaque étape'))}${opt('Nombres en','',seg('vlang',[['fr','Français'],['ar','Arabe']]))}
  ${vs.length>1?`<label class="f">Choix de la voix<select id="voiceURI"><option value="">Automatique</option>${vs.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===store.voiceURI?'selected':''}>${esc(v.name)}</option>`).join('')}</select></label>`:c.vlang==='ar'&&!vs.length?'<p class="mut">Aucune voix arabe trouvée sur cet appareil. Tu peux en installer une dans ses réglages de synthèse vocale.</p>':''}
  <label class="f"><span>Vitesse de la voix : <span id="o-vrate">${c.vrate.toLocaleString('fr-FR')}</span></span><input type="range" id="vrate" data-r="vrate" min="0.6" max="1.8" step="0.1" value="${c.vrate}"></label><div><button class="btn" data-a="testv">${ico('play')}Écouter la voix</button></div></section>
- <section class="card set"><h2>Sons et vibrations</h2>${opt('Son à chaque grain','',sw('tick','Son à chaque grain'))}${opt('Son des perles','Touche un nom pour l’écouter.',seg('bead',[...Object.entries(PERLES).map(([k,v])=>[k,v[0]]),...(recKeys.has('son-tick')?[['mine','Mon son']]:[])]))}${opt('Vibration à chaque grain',navigator.vibrate?'':'Cet appareil ne permet pas la vibration.',sw('vibBead','Vibration à chaque grain'))}${opt('Vibration avant la fin et en fin d’étape','',sw('vibEnd','Vibration avant la fin et en fin d’étape'))}
+ <section class="card set"><h2>Sons et vibrations</h2>${opt('Son des perles','Touche un nom pour l’écouter.',seg('bead',[['off','Aucun son'],...Object.entries(PERLES).map(([k,v])=>[k,v[0]]),...(recKeys.has('son-tick')?[['mine','Mon son']]:[])]))}${opt('Vibration à chaque grain',navigator.vibrate?'':'Cet appareil ne permet pas la vibration.',sw('vibBead','Vibration à chaque grain'))}${opt('Vibration avant la fin et en fin d’étape','',sw('vibEnd','Vibration avant la fin et en fin d’étape'))}
  <label class="f"><span>Volume : <span id="o-vol">${Math.round(c.vol*100)}</span> %</span><input type="range" id="vol" data-r="vol" min="0" max="1" step="0.05" value="${c.vol}"></label><div class="row"><button class="btn" data-a="snd" data-n="near">Son avant la fin</button><button class="btn" data-a="snd" data-n="step">Fin d’étape</button><button class="btn" data-a="snd" data-n="end">Fin du zikr</button></div></section>
  <section class="card set"><h2>Mes propres sons</h2><p class="mut">Enregistre le bruit de ton vrai chapelet, ou choisis un fichier audio. Le silence du début est coupé.</p>${Object.entries(MINE).map(([k,m])=>{const id='son-'+k,h=recKeys.has(id),on=recd?.id===id;return`<div style="display:grid;gap:8px"><p style="font-weight:500">${m[0]}</p><div class="row"><button class="btn${on?' go':''}" data-a="sndrec" data-n="${k}">${ico('mic')}${on?'Arrêter':h?'Refaire':'Enregistrer'}</button><label class="btn" style="cursor:pointer">Fichier<input type="file" accept="audio/*" data-snd="${k}" hidden></label>${h?`<button class="ic" data-a="sndhear" data-n="${k}" aria-label="Écouter mon son">${ico('play')}</button><button class="ic" data-a="snddel" data-n="${k}" aria-label="Effacer mon son">${ico('bin')}</button>`:''}</div>${h&&k!=='tick'?seg(m[1],[['base','Son de base'],['mine','Mon son']]):''}</div>`}).join('')}</section>
  <section class="card set"><h2>Rappels chaque jour</h2><p class="mut">Les rappels passent par l’agenda de ton téléphone : ils sonnent même quand l’application est fermée. Pour en retirer un, supprime-le dans l’agenda.</p>${c.rem.map((t,i)=>`<div class="row"><input type="time" id="rem-${i}" data-t="${i}" value="${esc(t)}" aria-label="Heure du rappel ${i+1}" style="width:150px"><button class="ic" data-a="remdel" data-n="${i}" aria-label="Retirer ce rappel">${ico('bin')}</button></div>`).join('')}<div class="row"><button class="btn" data-a="remadd">${ico('plus')}Ajouter une heure</button>${dl&&c.rem.length?'<button class="btn go" data-a="ics">Mettre dans mon agenda</button>':''}</div>${dl?'':'<p class="mut">L’ajout à l’agenda n’est pas disponible dans cet affichage.</p>'}</section>
@@ -369,7 +370,7 @@ const A={
  up(b){const i=sIdx(b);draft.steps.splice(i-1,0,draft.steps.splice(i,1)[0]);keep();vEdit()},down(b){const i=sIdx(b);draft.steps.splice(i+1,0,draft.steps.splice(i,1)[0]);keep();vEdit()},
  less(b){bump(b,-1)},more(b){bump(b,1)},
  rec(b){safe(()=>audio());record(draft.steps[sIdx(b)].id)},hear(b){sayRec(draft.steps[sIdx(b)])},async norec(b){const id=draft.steps[sIdx(b)].id;try{await tx('readwrite',s=>s.delete(id))}catch{}recKeys.delete(id);delete recs[id];vEdit()},
- cfg(b){const k=b.dataset.c;let v=b.dataset.v;if(k==='alert')v=+v;setCfg({[k]:v,...(k==='voice'&&v!=='off'?{lastVoice:v}:{})});if(k==='bead')safe(snd.tick);if(k==='nearS')safe(snd.near);if(k==='stepS')safe(snd.step);if(k==='theme')theme();show('reglages')},
+ cfg(b){const k=b.dataset.c;let v=b.dataset.v;if(k==='alert')v=+v;setCfg({...(k==='bead'?v==='off'?{tick:false}:{tick:true,bead:v}:{[k]:v}),...(k==='voice'&&v!=='off'?{lastVoice:v}:{})});if(k==='bead'&&v!=='off')safe(snd.tick);if(k==='nearS')safe(snd.near);if(k==='stepS')safe(snd.step);if(k==='theme')theme();show('reglages')},
  testv(){sayNum(3)},
  sndrec(b){safe(()=>audio());record('son-'+b.dataset.n,b.dataset.n)},
  async sndhear(b){try{const n=audio().createBufferSource();n.buffer=await loadMine(b.dataset.n);n.connect(master);n.start()}catch{toast('Ce son ne peut pas être lu')}},

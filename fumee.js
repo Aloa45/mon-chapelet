@@ -1,88 +1,98 @@
-/* Fumée d'encens. Un voile de fumée en 3D (un fin tube de points émis par la braise) est porté par l'air :
-   il monte tout droit, puis des tourbillons invisibles l'enroulent. Là où le voile se replie, il paraît plus dense, comme en vrai.
-   Douze mouvements se suivent en se fondant l'un dans l'autre. */
+/* Fumée d'encens.
+   L'air chaud qui monte de la braise est simulé par une centaine de tourbillons qui s'entraînent les uns les autres (méthode des vortex) :
+   le filet reste lisse, devient instable, puis s'enroule de lui-même, comme dans la réalité.
+   Un voile de 34 000 points, déplacé par la carte graphique, est porté par cet air. Sa densité vient de son étirement réel :
+   étalé il devient transparent, replié sur lui-même il redevient lumineux. Douze mouvements d'air se fondent l'un dans l'autre. */
 self.MOUVEMENTS={
- //        haut du fil calme, tourbillons : force, taille, rythme(s), sorte ; ondulation : ampleur, vitesse ; torsion ; brise ; forme du fil
- fil:      {nom:'Fil calme',ev:0.42,     h:.56,s:.10,t:.085,e:1.5,k:'alt', o:.010,w:.5, tw:.5, b:0,    p:.35,l:1},
- onde:     {nom:'Ondulation',ev:0.55,    h:.34,s:.11,t:.10, e:1.5,k:'alt', o:.046,w:1.05,tw:.3,b:0,    p:.45,l:1.1},
- volutes:  {nom:'Volutes',ev:0.62,       h:.24,s:.24,t:.085,e:.92,k:'alt', o:.022,w:.9, tw:.4, b:0,    p:.5, l:1},
- spirale:  {nom:'Spirale',ev:0.55,       h:.30,s:.15,t:.095,e:1.2,k:'tour',o:.052,w:1.7,tw:1.6,b:0,    p:.3, l:1, helice:1},
- champi:   {nom:'Champignon',ev:1.5,    h:0.34,s:0.48,t:0.066,e:1.8,k:'rond',o:.008,w:.4, tw:.2, b:0,    p:.8, l:1.7},
- soie:     {nom:'Voile de soie',ev:0.62, h:.36,s:.12,t:.12, e:1.5,k:'tour',o:.040,w:.7, tw:.9, b:.008, p:.10,l:3.2},
- tresse:   {nom:'Tresse',ev:0.5,        h:.36,s:.12,t:.07, e:1.0,k:'alt', o:.030,w:2.9,tw:3.2,b:0,    p:.12,l:2, helice:1},
- brise:    {nom:'Brise douce',ev:0.6,   h:.22,s:.18,t:.09, e:1.1,k:'alt', o:.030,w:.8, tw:.5, b:.030, p:.4, l:1.1},
- retour:   {nom:'Brise qui tourne',ev:0.62,h:.24,s:.17,t:.10,e:1.2,k:'alt',o:.045,w:.6, tw:.6, b:-.026,p:.4, l:1.2},
- jumelles: {nom:'Boucles jumelles',ev:1.4,h:0.32,s:0.34,t:0.056,e:1.6,k:'duo',o:.010,w:.5, tw:.2, b:0,    p:.7, l:1.7},
- souffle:  {nom:'Respiration',ev:1.3,   h:0.38,s:0.36,t:0.08,e:2.1,k:'rond',o:.030,w:.55,tw:.6, b:0,    p:.5, l:1.6,resp:.32},
- nuage:    {nom:'Nuage léger',ev:0.75,   h:.20,s:.17,t:.060,e:.60,k:'tour',o:.030,w:.9, tw:.8, b:.006, p:.4, l:1.4}};
+ // s,f : balancement (force, rythme) ; v,fv : pulsation ; g : vigueur du jet ; n : amortissement ; b : brise ; h : relief ; c : cisaillement du voile ; p : aplatissement ; l : largeur
+ fil:      {nom:'Fil calme',        e:0.55,s:.006,f:.20,v:.02,fv:.5, g:.074,n:9,  b:0,    h:.25,c:.6, p:.35,l:1},
+ onde:     {nom:'Ondulation',       e:0.72,s:.034,f:.34,v:.02,fv:.4, g:.082,n:5,  b:0,    h:.35,c:.7, p:.35,l:1.1},
+ volutes:  {nom:'Volutes',          e:0.85,s:.026,f:.60,v:.05,fv:.6, g:.108,n:1.4,b:0,    h:.45,c:.9, p:.5, l:1.1},
+ spirale:  {nom:'Spirale',          e:0.75,s:.030,f:.48,v:.02,fv:.5, g:.092,n:2.5,b:0,    h:1.1,c:.5, p:.3, l:1.1},
+ champi:   {nom:'Champignon',       e:0.7,s:.003,f:.25,v:.75,fv:.42,g:.104,n:1.4,b:0,    h:.45,c:.3, p:.9, l:1.7},
+ soie:     {nom:'Voile de soie',    e:1.05,s:.020,f:.26,v:.10,fv:.3, g:.086,n:3.5,b:.004, h:.8, c:1.5,p:.08,l:2.0},
+ tresse:   {nom:'Tresse',           e:0.85,s:.024,f:.82,v:.10,fv:.8, g:.100,n:2,  b:0,    h:1.2,c:1.1,p:.12,l:1.8},
+ brise:    {nom:'Brise douce',      e:0.9,s:.022,f:.45,v:.08,fv:.5, g:.092,n:2,  b:.022, h:.5, c:.9, p:.4, l:1.2},
+ retour:   {nom:'Brise qui tourne', e:0.9,s:.026,f:.38,v:.08,fv:.4, g:.094,n:2,  b:-.020,h:.6, c:.9, p:.4, l:1.3},
+ jumelles: {nom:'Boucles jumelles', e:0.7,s:.003,f:.30,v:.55,fv:.70,g:.112,n:1.2,b:0,    h:.5, c:.35,p:.6, l:1.6},
+ souffle:  {nom:'Respiration',      e:0.85,s:.012,f:.18,v:.50,fv:.20,g:.090,n:2.5,b:0,    h:.5, c:.6, p:.5, l:1.5},
+ nuage:    {nom:'Nuage léger',      e:1,s:.022,f:.95,v:.25,fv:1.1,g:.112,n:1,  b:.004, h:.9, c:1.2,p:.4, l:1.6}};
 self.Fumee=class{
- constructor(cv){this.cv=cv;this.M=30;this.T=250;this.vie=7.6;this.t=Math.random()*100;this.V=[];this.raf=0;this.noms=Object.keys(MOUVEMENTS);this.file=[];this.p={...MOUVEMENTS.fil};this.cible='fil';this.reste=9;this.prochain=.5;this.cote=1;
-  const n=this.M*this.T;this.X=new Float32Array(n);this.Y=new Float32Array(n);this.Z=new Float32Array(n);this.tete=0;this.nb=0;this.acc=0;this.B=new Float32Array(n*3);this.A=new Float32Array((this.M)*(this.T));this.lent=0;this.pair=0;this.coul=[.93,.91,.95];this.dens=1;
-  this.ok=this.gl0();cv.addEventListener('webglcontextlost',e=>{e.preventDefault();this.ok=false});cv.addEventListener('webglcontextrestored',()=>{this.ok=this.gl0();this.taille(this.w,this.h,this.o)})}
- gl0(){const g=this.g=this.cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,powerPreference:'low-power',preserveDrawingBuffer:!!self.TEST});if(!g)return false;
-  this.demi=!!(g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float'));g.getExtension('OES_texture_float_linear');
-  const S=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,'#version 300 es\nprecision highp float;'+s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(o));return o},P=(v,f)=>{const p=g.createProgram();g.attachShader(p,S(g.VERTEX_SHADER,v));g.attachShader(p,S(g.FRAGMENT_SHADER,f));g.linkProgram(p);return p};
-  this.p1=P('in vec3 a;out float d;uniform vec4 u;void main(){d=a.z;gl_Position=vec4(a.xy*u.xy+u.zw,0.,1.);}','in float d;out vec4 o;uniform float m;void main(){o=vec4(d*m,0.,0.,1.);}');
-  /* rendu : le voile se diffuse en montant, puis la densité devient lumière et opacité */
-  this.p2=P('out vec2 v;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1);v=p;gl_Position=vec4(p*2.-1.,0.,1.);}',`in vec2 v;out vec4 o;uniform sampler2D s;uniform vec2 px;uniform vec3 c;uniform vec4 q;uniform float m;
+ constructor(cv){this.cv=cv;this.M=56;this.T=600;this.N=128;this.vie=8.6;this.t=Math.random()*100;this.raf=0;this.noms=Object.keys(MOUVEMENTS);this.file=[];this.p={...MOUVEMENTS.fil};this.cible='fil';this.reste=8;
+  this.V=new Float32Array(this.N*4);this.age=new Float32Array(this.N).fill(1e3);this.vi=0;this.te=0;this.zero();this.coul=[.93,.91,.95];this.dens=1;this.nuit=1;this.q=1;this.moy=16;this.lent=0;
+  this.ok=this.gl0();cv.addEventListener('webglcontextlost',e=>{e.preventDefault();this.ok=false});cv.addEventListener('webglcontextrestored',()=>{this.zero();this.ok=this.gl0();this.taille(this.w,this.h,this.o)})}
+ zero(){this.tete=0;this.nb=0;this.acc=0;this.tot=0;this.reli=0}
+ gl0(){const g=this.g=this.cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:!!self.TEST});if(!g)return false;
+  this.demi=!!(g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float'));
+  const S=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,'#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n'+s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(o));return o},P=(v,f,tf)=>{const p=g.createProgram();g.attachShader(p,S(g.VERTEX_SHADER,v));g.attachShader(p,S(g.FRAGMENT_SHADER,f));g.bindAttribLocation(p,0,'a');if(tf)g.transformFeedbackVaryings(p,[tf],g.INTERLEAVED_ATTRIBS);g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p};
+  /* 1. l'air porte le voile */
+  this.p0=P(`in vec3 a;out vec3 o;uniform vec4 V[${this.N}];uniform vec4 e;uniform vec4 f;uniform vec4 r;
+   vec2 air(vec2 p){vec2 u=vec2(0.);for(int i=0;i<${this.N};i++){vec4 v=V[i];vec2 d=p-v.xy;float s=dot(d,d)+1e-9;u+=vec2(-d.y,d.x)*(v.z*(1.-exp(-s*v.w))/s);}return u;}
+   void main(){float t=e.x,h=smoothstep(0.,.5,a.y),z=a.z,m=smoothstep(.02,.22,a.y)*(1.-smoothstep(.3,.6,a.y));
+    vec2 u=air(a.xy+vec2(.35,1.)*z*r.y);
+    float hz=r.x*smoothstep(.05,.4,a.y);float w=hz*air(vec2(z+a.x*.3,a.y+.055)).x;
+    u.x+=e.w*h+f.x*m*sin(f.y-a.y*11.)+h*(.010*sin(a.y*9.1-t*1.1+z*13.)+.008*sin(z*43.+a.y*15.-t*1.3)+.006*sin(a.y*31.+z*19.+t*.7));
+    u.y+=e.z+h*(.009*sin(a.x*29.+z*23.+t*.6)+.006*sin(a.x*51.-z*37.-t*.9));
+    w+=hz*f.x*2.*m*cos(f.y-a.y*11.)+h*(.010*cos(a.y*8.3-t*.9+a.x*12.)+.008*sin(a.x*39.+a.y*12.+t*.8));
+    /* le voile s'ouvre en profondeur, puis se replie */
+    w+=z*r.z*1.3*smoothstep(.03,.34,a.y)*(1.-smoothstep(.07,.19,abs(z)));
+    o=a+vec3(u,w)*e.y;}`,'out vec4 c;void main(){c=vec4(0.);}','o');
+  /* 2. densité : quantité de fumée par pixel, d'après l'étirement du voile */
+  this.p1=P(`in vec3 a;out vec3 k;uniform vec4 u;uniform ivec3 n;uniform float s;void main(){int j=gl_VertexID/${this.M+1},i=gl_VertexID%${this.M+1};int q=(n.x-j+${this.T})%${this.T};k=vec3(float(i)/${this.M}.,(float(q)+s)/${this.T}.,float(n.y-q)/${this.T}.);
+    gl_Position=vec4(vec2((a.x*.94+a.z*.42)*mix(.42,1.,smoothstep(0.,.09,a.y)),a.y+a.z*.10)*(1.+a.z*.4)*u.xy+u.zw,0.,1.);}`,
+   `in vec3 k;out vec4 o;uniform vec3 m;void main(){vec2 x=dFdx(k.xy),y=dFdy(k.xy);float d=abs(x.x*y.y-x.y*y.x)*m.x;float b=k.z*6.283,a=k.x*6.28318;
+    float s=1.+.30*sin(7.*a+b*2.1)+.26*sin(13.*a-b*3.7+1.)+.22*sin(23.*a+b*6.1+sin(b*2.3)*2.)+.16*sin(41.*a-b*4.3);
+    float v=min(1.,(1.-k.y)*3.2)*min(1.,k.y*70.)*min(1.,(m.y-k.y)*26.)*(.86+.14*sin(b*1.7)*sin(b*.61));
+    o=vec4(min(.6,.046*pow(d,.70))*max(.12,s)*v*m.z,0.,0.,1.);}`);
+  /* 3. la fumée diffuse en vieillissant, s'éclaire d'un côté et se fait de l'ombre */
+  this.p2=P('out vec2 v;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1);v=p;gl_Position=vec4(p*2.-1.,0.,1.);}',`in vec2 v;out vec4 o;uniform sampler2D s;uniform vec4 px;uniform vec3 c;uniform vec4 q;uniform vec4 m;
    float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-   void main(){float y=clamp((v.y-q.x)/q.y,0.,1.5);float n=h(gl_FragCoord.xy*.017);
-    float R=.95+y*y*5.5;float d=texture(s,v).r*.1,k=.1;
-    for(int i=0;i<28;i++){float f=float(i)+.5,r=sqrt(f/28.),a=f*2.39996+n*1.1;float g=exp(-r*r*1.6);d+=texture(s,v+vec2(cos(a),sin(a))*r*R*px).r*g*.12;k+=g*.12;}
-    d=d/k*m;d*=1.-smoothstep(q.z,q.w,v.y);
-    float a=1.-exp(-d);a*=.9;vec3 t=mix(c*vec3(.90,.95,1.03),c,smoothstep(0.,.55,a));
-    a=max(0.,a+(n-.5)/255.);o=vec4(min(t,1.)*a,a);}`);
-  this.vb=g.createBuffer();this.ib=g.createBuffer();const I=[],M=this.M;for(let j=0;j<this.T-1;j++)for(let i=0;i<M;i++){const a=j*M+i,b=j*M+(i+1)%M;I.push(a,b,a+M,b,b+M,a+M)}
-  this.va=g.createVertexArray();g.bindVertexArray(this.va);g.bindBuffer(g.ARRAY_BUFFER,this.vb);g.bufferData(g.ARRAY_BUFFER,this.B.byteLength,g.DYNAMIC_DRAW);const l=g.getAttribLocation(this.p1,'a');g.enableVertexAttribArray(l);g.vertexAttribPointer(l,3,g.FLOAT,false,0,0);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,this.ib);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),g.STATIC_DRAW);g.bindVertexArray(null);this.vide=g.createVertexArray();
-  this.tx=g.createTexture();this.fb=g.createFramebuffer();this.U={};for(const[p,L]of[['p1',['u','m']],['p2',['s','px','c','q','m']]])for(const n of L)this.U[p+n]=g.getUniformLocation(this[p],n);return true}
+   float flou(vec2 p,float R){float L=max(0.,log2(R*.55)),d=0.,k=0.;for(int i=0;i<18;i++){float f=float(i)+.5,r=sqrt(f/18.),a=f*2.39996;float g=exp(-r*r*1.9);d+=textureLod(s,p+vec2(cos(a),sin(a))*r*R*px.xy,L).r*g;k+=g;}return d/k;}
+   void main(){float y=clamp((v.y-q.x)/q.y,0.,1.3),e=px.z;
+    float d=mix(flou(v,(1.5+y*y*3.5)*e),flou(v,(5.+y*40.)*e),.16+.38*y)*m.x;
+    float om=0.;for(int i=1;i<6;i++)om+=textureLod(s,v+vec2(-.62,.78)*float(i)*7.*e*px.xy,2.5+log2(e)).r;om*=m.x;
+    d*=1.-smoothstep(q.z,q.w,v.y);float a=1.-exp(-d*1.25),l=exp(-om*.55);
+    vec3 fine=c*vec3(.80,.92,1.10),t=mix(fine,c,smoothstep(.05,.6,a));t*=mix(.62,1.10,l);
+    vec2 b=(v-vec2(m.z,q.x))/vec2(px.x,px.y)/e;t+=vec3(.55,.20,.03)*exp(-dot(b,b)*.004)*m.y;
+    a=clamp(a*.93+(h(gl_FragCoord.xy*.017)-.5)/200.*step(.004,a),0.,1.);o=vec4(min(t,1.)*a,a);}`);
+  const C=this.M+1,I=new Uint32Array(this.T*this.M*6);let n=0;for(let j=0;j<this.T;j++)for(let i=0;i<this.M;i++){const a=j*C+i,b=((j+1)%this.T)*C+i;I[n++]=a;I[n++]=a+1;I[n++]=b;I[n++]=a+1;I[n++]=b+1;I[n++]=b}
+  const ib=g.createBuffer();this.bf=[0,1].map(()=>{const va=g.createVertexArray(),b=g.createBuffer();g.bindVertexArray(va);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,this.T*C*12,g.DYNAMIC_COPY);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,3,g.FLOAT,false,0,0);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ib);return{va,b}});g.bufferData(g.ELEMENT_ARRAY_BUFFER,I,g.STATIC_DRAW);g.bindVertexArray(null);g.bindBuffer(g.ARRAY_BUFFER,null);
+  this.tf=g.createTransformFeedback();this.vide=g.createVertexArray();this.tx=g.createTexture();this.fb=g.createFramebuffer();this.anneau=new Float32Array(C*3);
+  this.U={};for(const[p,L]of[['p0','Vefr'],['p1','unsm'],['p2',['s','px','c','q','m']]])for(const n of L)this.U[p+n]=g.getUniformLocation(this[p],n);return true}
  /* o : {x,y} position de la braise en fraction, ech : hauteur du panache en fraction, f0/f1 : zone où la fumée s'efface */
- taille(w,h,o){this.w=w;this.h=h;this.o=o;if(!this.ok||!w||!h)return;const g=this.g,k=Math.min(2,self.devicePixelRatio||1),W=Math.round(w*k),H=Math.round(h*k);this.cv.width=W;this.cv.height=H;
+ taille(w,h,o){this.w=w;this.h=h;this.o=o;if(!this.ok||!w||!h)return;const g=this.g,k=Math.min(2,self.devicePixelRatio||1)*this.q,W=Math.round(w*k),H=Math.round(h*k);this.cv.width=W;this.cv.height=H;
   g.bindTexture(g.TEXTURE_2D,this.tx);if(this.demi)g.texImage2D(g.TEXTURE_2D,0,g.R16F,W,H,0,g.RED,g.HALF_FLOAT,null);else g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,W,H,0,g.RGBA,g.UNSIGNED_BYTE,null);
-  for(const[a,b]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,a,b);
+  for(const[a,b]of[[g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,a,b);
   g.bindFramebuffer(g.FRAMEBUFFER,this.fb);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,this.tx,0);
   if(this.demi&&g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE){this.demi=false;return this.taille(w,h,o)}g.bindFramebuffer(g.FRAMEBUFFER,null);if(this.nb)this.dessin()}
- /* enchaîne les mouvements dans un ordre toujours différent */
- suivant(){if(!this.file.length){this.file=this.noms.filter(n=>n!==this.cible);for(let i=this.file.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[this.file[i],this.file[j]]=[this.file[j],this.file[i]]}}this.cible=this.file.pop();this.reste=13+Math.random()*9}
- pas(dt){const c=MOUVEMENTS[this.cible],p=this.p,t=this.t+=dt,f=1-Math.exp(-dt/2.2);for(const k of['ev','h','s','t','e','o','w','tw','b','p','l'])p[k]+=(c[k]-p[k])*f;p.helice=(p.helice||0)+((c.helice||0)-(p.helice||0))*f;p.resp=(p.resp||0)+((c.resp||0)-(p.resp||0))*f;
+ suivant(){if(!this.file.length){this.file=this.noms.filter(n=>n!==this.cible);for(let i=this.file.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[this.file[i],this.file[j]]=[this.file[j],this.file[i]]}}this.cible=this.file.pop();this.reste=14+Math.random()*9}
+ pas(dt){const c=MOUVEMENTS[this.cible],p=this.p,t=this.t+=dt,N=this.N,V=this.V,A=this.age,f=1-Math.exp(-dt/2.4);for(const k of['e','s','f','v','fv','g','n','b','h','c','p','l'])p[k]+=(c[k]-p[k])*f;
   if(!this.fixe&&(this.reste-=dt)<0)this.suivant();
-  this.fo=(this.fo||0)+dt*p.w*2.2;this.ft=(this.ft||0)+dt*p.tw;const v0=.150*(1+p.resp*Math.sin(t*.95));
-  const br=p.b*(.75+.25*Math.sin(t*.31))+.007*Math.sin(t*.17+1)+.005*Math.sin(t*.43);
-  /* naissance des tourbillons, là où le fil calme se rompt, au milieu de la fumée */
-  if((this.prochain-=dt)<0){this.prochain=p.e*(.75+Math.random()*.5);const y=p.h*(.92+Math.random()*.16),x=this.milieu(y),s=p.s*(.8+Math.random()*.4),r=p.t*(.85+Math.random()*.35);this.cote=-this.cote;
-   const n=(sg,dx)=>{const a=(Math.random()-.5)*1.1,b=(Math.random()-.5)*.7;this.V.push({x:x[0]+dx,y,z:x[1],ax:Math.sin(a),ay:Math.sin(b)*.6,az:Math.cos(a)*Math.cos(b)*sg,s,r,a:0,rond:0})};
-   if(c.k==='alt')n(this.cote,this.cote*r*.42);else if(c.k==='tour'){const a=Math.random()*6.283;this.V.push({x:x[0]+Math.cos(a)*r*.4,y,z:x[1]+Math.sin(a)*r*.4,ax:Math.cos(a)*.75,ay:Math.random()-.5,az:Math.sin(a)*.9+.25*this.cote,s,r,a:0,rond:0})}
-   else if(c.k==='rond')this.V.push({x:x[0],y,z:x[1],s:s*.62,r:r*.85,a:0,rond:1});else{n(1,-r*.75);n(-1,r*.75)}}
-  for(const v of this.V){v.a+=dt;v.y+=v0*.93*dt;v.x+=br*this.haut(v.y)*dt;v.r+=.0045*dt;v.f=v.s*Math.min(1,v.a/1.3)*Math.exp(-v.a/5.5)}this.V=this.V.filter(v=>v.y<1.5&&v.a<11);
-  const{X,Y,Z,M,T}=this,V=this.V,nv=V.length,wv=p.o,w1=this.fo;
-  for(let q=0;q<this.nb;q++){const j=((this.tete-q+T)%T)*M;
-   let cx=0,cy=0,cz=0,rr=0;for(let i=j;i<j+M;i++){cx+=X[i];cy+=Y[i];cz+=Z[i]}cx/=M;cy/=M;cz/=M;for(let i=j;i<j+M;i+=5)rr+=Math.abs(X[i]-cx)+Math.abs(Z[i]-cz);rr/=M/5;
-   /* le voile s'ouvre en montant : l'air ambiant s'y mélange */
-   const ou=1.25*p.ev*this.haut(cy*1.5-p.h*.35)*Math.max(0,1-rr/.16);
-   for(let i=j;i<j+M;i++){const x=X[i],y=Y[i],z=Z[i],g=this.haut(y);let u=br*g+(x-cx)*ou,v=v0,w=(z-cz)*ou;
-    /* petites ondes lentes de l'air ambiant */
-    const g2=g*(1+Math.max(0,y-.35)*2.2);u+=g2*(.012*Math.sin(y*9.1-t*1.1+z*13)+.011*Math.sin(z*41+y*13-t*1.3));w+=g2*(.013*Math.cos(y*8.3-t*.9+x*12)+.010*Math.sin(x*37+y*11+t*.8));v+=g2*(.012*Math.sin(x*31+z*23+t*.6)+.009*Math.sin(x*53-z*37-t*.9));
-    for(let k=0;k<nv;k++){const o=V[k],b=y-o.y,R=o.r;if(b>3*R||b<-3*R)continue;const a=x-o.x,c=z-o.z,r2=(a*a+b*b+c*c)/(R*R);if(r2>8)continue;const e=o.f*Math.exp(-r2*.5);
-     if(o.rond){const n=e/(R*R);u+=a*b*n;v+=e*(2-(a*a+c*c)/(R*R))*.55;w+=c*b*n}else{const n=e/R;u+=(o.ay*c-o.az*b)*n;v+=(o.az*a-o.ax*c)*n;w+=(o.ax*b-o.ay*a)*n}}
-    X[i]=x+u*dt;Y[i]=y+v*dt;Z[i]=z+w*dt}}
-  /* la braise émet un nouvel anneau */
-  const pas=this.vie/T;this.acc+=dt;while(this.acc>=pas){this.acc-=pas;this.tete=(this.tete+1)%T;this.nb=Math.min(T,this.nb+1);const j=this.tete*M,r=.0034*p.l,a0=this.ft+this.acc,ca=Math.cos(a0),sa=Math.sin(a0),of=this.fo-this.acc*p.w*2.2;
-   for(let i=0;i<M;i++){const a=i/M*6.28318,m=1+.18*Math.sin(3*a+t*.7),x=Math.cos(a)*r*m,z=Math.sin(a)*r*p.p*m;X[j+i]=x*ca-z*sa;Z[j+i]=x*sa+z*ca;Y[j+i]=v0*this.acc}
-   this.C=this.C||new Float32Array(T*2);this.C[this.tete*2]=Math.sin(of)*wv;this.C[this.tete*2+1]=Math.cos(of)*wv*p.helice}
-  /* balancement du fil : chaque anneau garde l'élan reçu à sa naissance */
-  if(this.C)for(let q=0;q<this.nb;q++){const h=(this.tete-q+T)%T,j=h*M,g=Math.min(1,q/22)*Math.exp(-q/T*2.6),dx=this.C[h*2]*dt*g*.7,dz=this.C[h*2+1]*dt*g*.85;if(dx||dz)for(let i=j;i<j+M;i++){X[i]+=dx;Z[i]+=dz}}}
- haut(y){const a=Math.max(0,Math.min(1,y/.5));return a*a*(3-2*a)}
- milieu(y){let b=1e9,x=0,z=0;for(let q=0;q<this.nb;q+=3){const j=((this.tete-q+this.T)%this.T)*this.M,d=Math.abs(this.Y[j]-y);if(d<b){b=d;x=(this.X[j]+this.X[j+(this.M>>1)])/2;z=(this.Z[j]+this.Z[j+(this.M>>1)])/2}}return[x,z]}
- dessin(){if(!this.ok||!this.w)return;const g=this.g,{X,Y,Z,A,B,M,T,nb}=this,n=nb;if(n<3)return;
-  /* densité = quantité de fumée d'une maille divisée par sa surface vue */
-  const idx=q=>((this.tete-q+T)%T)*M,ech=this.o.ech*this.h;
-  for(let q=0;q<n-1;q++){const a=idx(q),b=idx(q+1);for(let i=0;i<M;i++){const k=(i+1)%M,pa=1+Z[a+i]*.5,x1=X[b+k]-X[a+i],y1=Y[b+k]-Y[a+i],x2=X[b+i]-X[a+k],y2=Y[b+i]-Y[a+k];A[q*M+i]=Math.abs(x1*y2-y1*x2)*.5*pa}}
-  const m0=.44*this.dens;
-  for(let q=0;q<n;q++){const a=idx(q),f=q/T,q0=Math.max(0,q-1)*M,q1=Math.min(n-2,q)*M,vie=Math.min(1,(1-f)*4)*(1-.35*f)*Math.min(1,(n-q)/20)*(.55+.45*Math.min(1,q/14));
-   for(let i=0;i<M;i++){const h=(i+M-1)%M,s=(A[q0+i]+A[q0+h]+A[q1+i]+A[q1+h])*.25,o=(q*M+i)*3;B[o]=X[a+i]*(1+Z[a+i]*.5);B[o+1]=Y[a+i];B[o+2]=Math.min(.8,m0*Math.pow(3.4e-6/(s+5e-7),.66))*vie}}
-  const W=this.cv.width,H=this.cv.height,dm=this.demi?1:.25;g.bindFramebuffer(g.FRAMEBUFFER,this.fb);g.viewport(0,0,W,H);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE);
-  g.useProgram(this.p1);g.uniform4f(this.U.p1u,2*ech/this.w,2*ech/this.h,this.o.x*2-1,1-this.o.y*2);g.uniform1f(this.U.p1m,dm);g.bindVertexArray(this.va);g.bindBuffer(g.ARRAY_BUFFER,this.vb);g.bufferSubData(g.ARRAY_BUFFER,0,B.subarray(0,n*M*3));g.drawElements(g.TRIANGLES,(n-1)*M*6,g.UNSIGNED_SHORT,0);
-  g.bindFramebuffer(g.FRAMEBUFFER,null);g.disable(g.BLEND);g.useProgram(this.p2);g.bindVertexArray(this.vide);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.tx);g.uniform1i(this.U.p2s,0);const R=ech/this.h/520;g.uniform2f(this.U.p2px,R*this.h/this.w,R);g.uniform3f(this.U.p2c,...this.coul);g.uniform4f(this.U.p2q,1-this.o.y,this.o.ech,this.o.f0,this.o.f1);g.uniform1f(this.U.p2m,1/dm);g.drawArrays(g.TRIANGLE_STRIP,0,4);g.bindVertexArray(null)}
- marche(){if(this.raf||!this.ok)return;let der=0;const f=t=>{this.raf=requestAnimationFrame(f);if(this.lent>9&&(this.pair^=1))return;const dt=der?Math.min(.05,(t-der)/1000):.016;der=t;const a=performance.now();this.pas(dt);this.dessin();this.lent=this.lent*.95+(performance.now()-a)*.05};this.raf=requestAnimationFrame(f)}
+  /* rythmes jamais parfaitement réguliers */
+  const ir=1+.35*Math.sin(t*.37)*Math.sin(t*.23+2);this.fs=(this.fs||0)+dt*6.283*p.f*ir;this.fv=(this.fv||0)+dt*6.283*p.fv*ir;
+  const am=p.s*(.75+.35*Math.sin(t*.41+1)*Math.sin(t*.19)),br=p.b*(.75+.25*Math.sin(t*.31))+.004*Math.sin(t*.17+1),v0=.072;
+  /* le jet d'air chaud : deux rangées de tourbillons opposés */
+  const ec=.13;this.te+=dt;if(this.te>=ec){this.te-=ec;const G=p.g*ec*(v0+p.g*.5)/6.2832*(1+p.v*Math.sin(this.fv)),d=.0165;for(const s of[-1,1]){const i=this.vi;this.vi=(i+1)%N;V[i*4]=s*d+(Math.random()-.5)*.0005;V[i*4+1]=0;V[i*4+2]=-s*G;A[i]=0}}
+  const vx=this.vx||(this.vx=new Float32Array(N)),vy=this.vy||(this.vy=new Float32Array(N)),sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+  for(let i=0;i<N;i++){A[i]+=dt;if(A[i]>30){V[i*4+2]=0;V[i*4+3]=1e3}else V[i*4+3]=1/(0.000520+p.n*1.1e-5*A[i])}
+  vx.fill(0);vy.fill(0);for(let i=0;i<N;i++){if(!V[i*4+2])continue;const x=V[i*4],y=V[i*4+1];for(let j=0;j<i;j++){const G=V[j*4+2];if(!G)continue;const a=x-V[j*4],b=y-V[j*4+1],s=a*a+b*b+1e-9,w=.5*(V[i*4+3]+V[j*4+3]),k=(1-Math.exp(-s*w))/s,g=V[i*4+2];vx[i]-=b*k*G;vy[i]+=a*k*G;vx[j]+=b*k*g;vy[j]-=a*k*g}
+   const h=sm(0,.5,y),m=sm(.02,.22,y)*(1-sm(.3,.6,y));vx[i]+=br*h+am*m*Math.sin(this.fs-y*11)+h*(.010*Math.sin(y*9.1-t*1.1)+.006*Math.sin(y*31+t*.7));vy[i]+=v0}
+  for(let i=0;i<N;i++){V[i*4]+=vx[i]*dt;V[i*4+1]+=vy[i]*dt;if(A[i]>9)V[i*4+2]*=1-dt*.8}
+  if(!this.ok)return;const g=this.g,B=this.bf,C=this.M+1,s=B[this.reli],d=B[1-this.reli];
+  g.useProgram(this.p0);g.uniform4fv(this.U.p0V,V);g.uniform4f(this.U.p0e,t%1000,dt,v0,br);g.uniform4f(this.U.p0f,am,this.fs%6.28318,0,0);g.uniform4f(this.U.p0r,p.h,p.c,p.e,0);
+  g.bindVertexArray(s.va);g.bindTransformFeedback(g.TRANSFORM_FEEDBACK,this.tf);g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER,0,d.b);g.enable(g.RASTERIZER_DISCARD);g.beginTransformFeedback(g.POINTS);g.drawArrays(g.POINTS,0,(this.nb<this.T?Math.min(this.T,this.nb+1):this.T)*C);g.endTransformFeedback();g.disable(g.RASTERIZER_DISCARD);g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER,0,null);g.bindTransformFeedback(g.TRANSFORM_FEEDBACK,null);g.bindVertexArray(null);this.reli=1-this.reli;
+  /* la braise émet de nouveaux anneaux de fumée */
+  const pas=this.vie/this.T;this.acc+=dt;g.bindBuffer(g.ARRAY_BUFFER,d.b);while(this.acc>=pas){this.acc-=pas;this.tete=this.nb?(this.tete+1)%this.T:0;this.nb=Math.min(this.T,this.nb+1);this.tot++;const R=.0042*p.l,a0=t*.35-this.acc*.35,ca=Math.cos(a0),sa=Math.sin(a0),X=this.anneau,y=(v0+p.g*.45)*this.acc;
+   for(let i=0;i<C;i++){const a=i%this.M/this.M*6.28318,m=1+.16*Math.sin(3*a+t*.7)+.08*Math.sin(5*a-t*1.1),x=Math.cos(a)*R*m,z=Math.sin(a)*R*p.p*m;X[i*3]=x*ca-z*sa;X[i*3+1]=y;X[i*3+2]=x*sa+z*ca}g.bufferSubData(g.ARRAY_BUFFER,this.tete*C*12,X)}g.bindBuffer(g.ARRAY_BUFFER,null)}
+ dessin(){if(!this.ok||!this.w||this.nb<4)return;const g=this.g,U=this.U,T=this.T,nb=this.nb,W=this.cv.width,H=this.cv.height,E=this.o.ech*H,dm=this.demi?1:.22;
+  g.bindFramebuffer(g.FRAMEBUFFER,this.fb);g.viewport(0,0,W,H);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE);g.useProgram(this.p1);
+  g.uniform4f(U.p1u,2*E/W,2*E/H,this.o.x*2-1,1-this.o.y*2);g.uniform3i(U.p1n,this.tete,this.tot%60000,0);g.uniform1f(U.p1s,this.acc/(this.vie/T));g.uniform3f(U.p1m,E*E,nb<T?nb/T:1.1,this.dens*dm);
+  g.bindVertexArray(this.bf[this.reli].va);const l=this.M*6,a=(this.tete-nb+1+T)%T,n=nb-1,n1=Math.min(n,T-a);g.drawElements(g.TRIANGLES,n1*l,g.UNSIGNED_INT,a*l*4);if(n>n1)g.drawElements(g.TRIANGLES,(n-n1)*l,g.UNSIGNED_INT,0);
+  g.bindFramebuffer(g.FRAMEBUFFER,null);g.disable(g.BLEND);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.tx);g.generateMipmap(g.TEXTURE_2D);
+  g.useProgram(this.p2);g.bindVertexArray(this.vide);g.uniform1i(U.p2s,0);g.uniform4f(U.p2px,1/W,1/H,Math.max(.6,E/900),0);g.uniform3f(U.p2c,...this.coul);g.uniform4f(U.p2q,1-this.o.y,this.o.ech,this.o.f0,this.o.f1);g.uniform4f(U.p2m,1/dm,this.nuit,this.o.x,0);g.drawArrays(g.TRIANGLE_STRIP,0,4);g.bindVertexArray(null)}
+ marche(){if(this.raf||!this.ok)return;let der=0,r=0,n=0;const f=t=>{const h=this.q<.9?1/30:1/60;this.raf=requestAnimationFrame(f);const d=der?t-der:16;der=t;const a=performance.now();r=Math.min(.05,r+d/1000);while(r>=h*.98){this.pas(h);r-=h}this.dessin();this.lent=this.lent*.95+(performance.now()-a)*.05;
+   /* appareil modeste : on allège l'image plutôt que de saccader */
+   if(d<200){this.moy=this.moy*.97+d*.03;if(++n>90&&this.moy>27&&this.q>.5){n=0;this.q*=.8;this.moy=16;this.taille(this.w,this.h,this.o)}}};this.raf=requestAnimationFrame(f)}
  pause(){cancelAnimationFrame(this.raf);this.raf=0}
- avance(s){for(let i=0;i<s*30;i++)this.pas(1/30)}
+ avance(s){for(let i=0;i<s*60;i++)this.pas(1/60)}
 };

@@ -96,7 +96,14 @@ input[type=range]{width:100%;accent-color:var(--act);min-height:44px}
 .hz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.hz .meter{grid-column:1/3;height:8px}
 dialog{border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--ink);width:min(480px,calc(100% - 32px));padding:22px}dialog::backdrop{background:#1a0511b0}dialog form{display:grid;gap:14px}
 #toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:24px;padding:6px 8px 6px 20px;display:flex;align-items:center;gap:10px;min-height:46px;width:max-content;max-width:calc(100% - 24px);z-index:9;font-size:15px}#toast button{font-weight:600;min-height:40px;padding:0 14px;text-decoration:underline}
-@media(max-width:400px){.top .ic{width:40px}#ctl{gap:14px}}
+/* ambiance */
+.q-t{display:grid;justify-items:center;gap:2px;text-align:center}.q-t .ar{font-size:40px;line-height:1.5;color:var(--gold)}
+.q-c{display:flex;justify-content:center;align-items:center;gap:18px}.q-c .btn{min-width:150px;min-height:52px;border-radius:26px}.q-c .ic{border:1px solid var(--line);color:var(--ink)}
+.son{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:6px 16px;align-items:center}.son button{display:flex;align-items:center;gap:14px;text-align:start;padding:4px 0;min-height:56px}.son b{display:block;font-weight:600}.son button>span:last-child{line-height:1.35}
+.rond{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--field);border:1px solid var(--line);color:var(--mut);transition:background .3s}.on .rond{background:var(--act);color:var(--on);border-color:var(--act)}.rond svg{width:26px;height:26px}.son input{opacity:.55}.son.on input{opacity:1}
+a{color:var(--act)}
+@media(max-width:560px){.son{grid-template-columns:minmax(0,1fr);gap:0}.son input{margin-left:66px;width:calc(100% - 66px)}}
+@media(max-width:400px){.top .ic{width:40px}nav button{font-size:12px}#ctl{gap:14px}}
 @media(max-height:560px){#ctl{padding-block:4px}nav button{min-height:50px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -105,6 +112,7 @@ dialog{border:1px solid var(--line);border-radius:22px;background:var(--panel);c
 <main class="view" id="chapelet"><div id="v-chap">
  <div class="top"><button id="name" aria-label="Choisir un zikr"><span></span><svg class="i"><use href="#chev"/></svg></button>
   <button class="ic" id="lang" title="Arabe ou phonétique"></button>
+  <button class="ic" id="qamb" title="Sons d’ambiance" aria-label="Sons d’ambiance" aria-pressed="false"><svg class="i"><use href="#zen"/></svg></button>
   <button class="ic" id="qvoice" title="Voix" aria-label="Voix"><svg class="i"><use href="#voice"/></svg></button>
   <button class="ic" id="qvib" title="Vibration à chaque grain" aria-label="Vibration à chaque grain"><svg class="i"><use href="#vib"/></svg></button></div>
  <div id="prog"><div id="bars"></div><p class="mut" id="where"></p><div id="long" tabindex="0" aria-label="Texte du zikr" hidden></div></div>
@@ -116,11 +124,13 @@ dialog{border:1px solid var(--line);border-radius:22px;background:var(--panel);c
 </div></main>
 <main class="view page" id="zikrs" hidden></main>
 <main class="view page" id="editeur" hidden></main>
+<main class="view page" id="ambiance" hidden></main>
 <main class="view page" id="suivi" hidden></main>
 <main class="view page" id="reglages" hidden></main>
 <nav aria-label="Navigation">
  <button data-go="chapelet"><svg class="i"><use href="#beads"/></svg>Chapelet</button>
  <button data-go="zikrs"><svg class="i"><use href="#book"/></svg>Mes zikrs</button>
+ <button data-go="ambiance"><svg class="i"><use href="#zen"/></svg>Ambiance</button>
  <button data-go="suivi"><svg class="i"><use href="#chart"/></svg>Suivi</button>
  <button data-go="reglages"><svg class="i"><use href="#gear"/></svg>Réglages</button>
 </nav>
@@ -143,10 +153,19 @@ dialog{border:1px solid var(--line);border-radius:22px;background:var(--panel);c
 <symbol id="bin" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13"/></symbol>
 <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="zen" viewBox="0 0 24 24"><path d="M12 5c2.6 2.6 3.6 5.4 3 8.500-.5 2.600-1.600 4.300-3 5.500-1.400-1.200-2.500-2.900-3-5.500-.6-3.100.4-5.900 3-8.500zM8.700 11.500C6.700 10.300 4.700 10 2.500 10.300c.6 5 4.200 8.500 9.500 8.700 5.300-.2 8.900-3.700 9.500-8.700-2.200-.3-4.200 0-6.200 1.200"/></symbol>
+<symbol id="rain" viewBox="0 0 24 24"><path d="M7 14.500a4 4 0 01-.4-8A5.500 5.500 0 0117 7.500a3.500 3.500 0 01.5 7M8 17.500L7 20M12.500 16l-1.500 4M17 17.500L16 20"/></symbol>
+<symbol id="bird" viewBox="0 0 24 24"><path d="M3 18.500c5 1.500 13 .5 14-7.500l3.500-2-3.300-1a4.200 4.200 0 00-8 1.500C8.500 12.500 6.500 15.500 3 18.500zM9.200 9.500c.3 3 2.300 4.500 4.800 4.500M11 18.800V21M14 7.600v.01"/></symbol>
+<symbol id="fire" viewBox="0 0 24 24"><path d="M12 3c.5 3.500 5.500 5.500 5.500 11a5.500 5.500 0 01-11 0c0-2 .8-3.500 2-4.700.3 1.500 1 2.200 1.800 2.500C10 8.500 10.500 5.500 12 3zM12 19.500c-1.500 0-2.300-1-2.300-2.300 0-1.400 1.300-2 2.300-3.700 1 1.700 2.300 2.300 2.300 3.700 0 1.300-.8 2.300-2.300 2.300z"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M2 12c1.700-6 3.300-6 5 0s3.300 6 5 0 3.300-6 5 0 3.300 6 5 0"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="M18 6l-9 6 9 6zM6 6v12"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M6 6l9 6-9 6zM18 6v12"/></symbol>
 <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></symbol>
 </defs></svg>
 <script src="perles.js"></script>
 <script src="app.js"></script>
+<script src="nature.js"></script>
+<script src="ambiance.js"></script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');navigator.storage?.persist?.()</script>
 </body>
 </html>

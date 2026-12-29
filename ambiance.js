@@ -185,6 +185,7 @@ function vAmb(){const c=cfg(),q=qs(),s=sour(q.n),jo=qJoue(),on=ambOn(),g=gardees
   <div class="row">${dlN===q.n?`<button class="btn" id="q-dl" data-a="qannul"><span>Annuler (${dlP} %)</span></button>`:g?`<button class="btn" data-a="qoubli">${ico('bin')}Retirer du téléphone</button>`:`<button class="btn" data-a="qgarde">${ico('down')}Garder pour écouter sans internet</button>`}</div>
   <p class="mut">91 sourates disponibles, ✓ celles gardées sur cet appareil. Audio diffusé par mp3quran.net.</p>`
  :`<p>Le Coran ne peut pas jouer dans cette version privée. Il est dans la version du site : <a href="https://aloa45.github.io/mon-chapelet/">aloa45.github.io/mon-chapelet</a></p>`}</section>
+ <section class="card set"><h2>Encens</h2>${opt('Allumer l’encens','Une fumée fine s’élève à côté de ton chapelet. Douze mouvements se suivent, dans un ordre qui change.',sw('encens','Allumer l’encens'))}${opt('Fumée','',seg('fumee',[['douce','Légère'],['dense','Plus dense']]))}<div><button class="btn go" data-a="zen">${ico('zen')}Contempler en grand</button></div></section>
  <section class="card set"><h2>Sons relaxants</h2>${Object.entries(NAT).map(([k,m])=>{const l=lanes[k];return`<div class="son${l?' on':''}"><button data-a="son" data-n="${k}" aria-pressed="${!!l}"><span class="rond">${ico(m[2])}</span><span><b>${m[0]}</b><span class="mut">${l?.attend?'Chargement…':m[1]}</span></span></button><input type="range" data-amb="${k}" min="0" max="1" step="0.01" value="${c.amb[k]}" aria-label="Volume : ${m[0]}"></div>`}).join('')}
   ${!window.caches||!enLigne?'':Object.keys(SONS).every(k=>gardes.has(k))?'<p class="mut">✓ Pluie, oiseaux et feu sont gardés sur cet appareil : ils marchent sans internet.</p>':`<div><button class="btn" id="s-dl" data-a="songarde">${sdl?`Annuler (${sP} %)`:`${ico('down')}Garder hors ligne (${Math.round(Object.keys(SONS).reduce((a,k)=>a+(gardes.has(k)?0:SONS[k]),0)/1e6)} Mo)`}</button></div>`}
   <p class="mut">Vrais enregistrements de terrain, libres de droits : pluie et oiseaux par Øivind Weingaarde et mike, feu par Piotrek Zyla, Matt Todd, Heckfricker et Hoerma.</p>
@@ -213,3 +214,19 @@ $('#qamb').onclick=()=>{if(ambOn().length||qJoue()){toutArreter();toast('Ambianc
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ambOn().length){audio();for(const k of ambOn())lanes[k].e?.paused&&lanes[k].e.play().catch(()=>{})}});
 majAmb();
 if(enLigne)listerSons();
+
+/* ---------- Encens : à côté du chapelet, ou en plein écran ---------- */
+let fum=null,zfum=null,zlock=null;
+const teinte=f=>{const n=sombre(),h=palette()[n?'sombre':'clair'],q=x=>[1,3,5].map(i=>parseInt((x.length<5?'#'+[...x.slice(1)].map(c=>c+c).join(''):x).slice(i,i+2),16)/255),a=q(h.ink),m=q(h.mut);f.coul=n?a.map(v=>v*.55+.95*.45):m.map((v,i)=>v*.8+a[i]*.1+.06);f.dens=(cfg().fumee==='dense'?1.75:1)*(n?1:.95)};
+function pose(b,x,y,h){b.style.cssText=`left:${x-h*.3125}px;top:${y-h*.05}px;width:${h*.625}px;height:${h}px`}
+window.encensMaj=()=>{const on=cfg().encens&&view==='chapelet'&&$('#contempler').hidden;$('#encens').hidden=!on;if(!on){fum?.pause();return}
+ const r=$('#stage').getBoundingClientRect(),w=r.width,h=r.height;if(!w||!h)return;if(!fum){try{fum=new Fumee($('#fum'))}catch{fum=null}if(!fum?.ok){$('#encens').hidden=true;return}fum.avance(8)}
+ const bh=Math.min(h*.27,190),x=geo?24+(geo.xm-geo.d*.5-34)/2:w*.35,y=h-bh*.94-10;pose($('#baton'),x,y,bh);teinte(fum);const k=[w,h,x,y].map(Math.round).join();if(fum.cle!==k){fum.cle=k;fum.taille(w,h,{x:x/w,y:y/h,ech:Math.min(.95,w/h*1.25),f0:.70,f1:.93})}fum.marche()};
+function zen(on){const z=$('#contempler');z.hidden=!on;if(!on){zfum?.pause();zlock?.release?.().catch(()=>{});zlock=null;encensMaj();return}
+ const w=innerWidth,h=innerHeight,c=$('#zdec'),k=dpr(),g=c.getContext('2d'),n=sombre(),p=palette()[n?'sombre':'clair'];c.width=w*k;c.height=h*k;g.scale(k,k);const q=g.createRadialGradient(w/2,h*.45,10,w/2,h*.5,Math.max(w,h)*.7);q.addColorStop(0,p.arch);q.addColorStop(1,p.arch2);g.fillStyle=q;g.fillRect(0,0,w,h);if(palette().decor){g.save();palette().decor(g,w,h,p,n);g.restore()}
+ try{zfum=zfum||new Fumee($('#zfum'))}catch{zfum=null}if(!zfum?.ok){z.hidden=true;return toast('La fumée ne peut pas s’afficher sur cet appareil')}if(!zfum.nb)zfum.avance(8);
+ const bh=Math.min(h*.24,230),y=h-bh-18;pose($('#zbat'),w/2,y+bh*.05,bh);teinte(zfum);zfum.taille(w,h,{x:.5,y:(y+bh*.05)/h,ech:Math.min(.86,w/h*1.5),f0:.86,f1:1});fum?.pause();zfum.marche();$('#zfin').focus({preventScroll:true});
+ try{navigator.wakeLock?.request('screen').then(l=>$('#contempler').hidden?l.release():zlock=l,()=>{})}catch{}}
+A.zen=()=>zen(true);$('#contempler').onclick=()=>zen(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#contempler').hidden)zen(false)});
+addEventListener('resize',()=>{if(!$('#contempler').hidden)zen(true)});new ResizeObserver(()=>encensMaj()).observe($('#stage'));
+encensMaj();

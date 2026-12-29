@@ -9,7 +9,8 @@ const day=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(
 const KEY='chapelet.v1';
 const DEF={target:33,dirZ:'up',dirF:'up',bead:'nacre',nearS:'base',stepS:'base',alert:3,tempo:2.5,voice:'num',lastVoice:'num',announce:true,vlang:'fr',vrate:1,
  tick:true,vol:.7,vibBead:true,vibEnd:true,text:'ph',trans:true,theme:'auto',mat:'nacre',goal:100,rem:['06:00','18:30'],
- amb:{pluie:.5,oiseaux:.45,feu:.5,bin:.4},onde:'meditation',mix:[],mixq:false,qvol:1,qrep:'suite',qquiet:true};
+ amb:{pluie:.5,oiseaux:.45,feu:.5,bin:.4},onde:'meditation',mix:[],mixq:false,qvol:1,qrep:'suite',qquiet:true,
+ pal:'grenat',encens:false,fumee:'douce'};
 let store={items:{},dev:uid(),voiceURI:'',draft:null};
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.items)store={...store,...v}}catch{}
 const saveLS=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}};
@@ -159,7 +160,10 @@ function tex(mat,w,v,b=1){const S=Math.min(560,Math.ceil(w*dpr()/32)*32),key=['h
 /* ---------- Scène : un morceau du chapelet, le reste passe hors du cadre ---------- */
 const cv=$('#cv'),g=cv.getContext('2d');let relay=false,W=0,H=0,geo=null,raf=0,lastT=0,sway=0,sv=0,css={},P={},back=null,front=null,shade=null,K=0,strand='',grab=null;
 const still=matchMedia('(prefers-reduced-motion:reduce)');
-function colors(){const p=document.createElement('i');document.body.append(p);const r=v=>{p.style.color=`var(--${v})`;return getComputedStyle(p).color};css={arch:r('arch'),arch2:r('arch2'),gold:r('gold'),act:r('act'),vig:r('vig')};css.vig0=css.vig.replace('rgb(','rgba(').replace(')',',0)');css.va=getComputedStyle(document.documentElement).getPropertyValue('--va')*1||.45;p.remove();back=null}
+const sombre=()=>{const d=document.documentElement.dataset,m=d.mode||d.theme;return m?m==='dark':matchMedia('(prefers-color-scheme:dark)').matches},palette=()=>THEMES[cfg().pal]||THEMES.grenat;
+/* les couleurs du thème remplacent les variables de la page */
+function habille(){const t=palette(),c=t[sombre()?'sombre':'clair'],e=document.documentElement.style;for(const k in c)e.setProperty('--'+k,c[k]);t.motif?e.setProperty('--motif',t.motif):e.removeProperty('--motif');document.querySelector('meta[name=theme-color]')?.setAttribute('content',c.bg);return c}
+function colors(){const hx=habille();const p=document.createElement('i');document.body.append(p);const r=v=>{p.style.color=`var(--${v})`;return getComputedStyle(p).color};css={arch:r('arch'),arch2:r('arch2'),gold:r('gold'),act:r('act'),vig:r('vig')};css.hx=hx;css.vig0=css.vig.replace('rgb(','rgba(').replace(')',',0)');css.va=getComputedStyle(document.documentElement).getPropertyValue('--va')*1||.45;p.remove();back=null;window.encensMaj?.()}
 function layout(){if(grab){relay=true;return}relay=false;back=null;const b=cv.getBoundingClientRect();if(!b.width||!b.height)return;W=b.width;H=b.height;const k=dpr();cv.width=Math.round(W*k);cv.height=Math.round(H*k);g.setTransform(k,0,0,k,0,0);
  const d=Math.max(Math.min(H*.225,W*.345,210),Math.min(W*.28,H*.32)),xm=Math.min(W*.75,W-d*.5-20),dip=Math.min(W*.2,H*.22),y0=-d*2,y1=H+d*2,Q=[];let L=0;
  for(let i=0;i<=300;i++){const y=y0+(y1-y0)*i/300,t=(y-H*.5)/(H*.5),x=xm-dip*t*t*.8;if(i)L+=Math.hypot(x-Q[i-1].x,y-Q[i-1].y);Q.push({x,y,s:L})}
@@ -185,7 +189,7 @@ function frame(t){raf=0;const dt=cl((t-lastT)/1000,.006,.04);lastT=t;let mv=fals
 function sheet(w,h,f){const c=document.createElement('canvas'),k=dpr(),x=c.getContext('2d');c.width=Math.round(w*k);c.height=Math.round(h*k);x.scale(k,k);f(x);return c}
 function arch(x,o){const sh=Math.min(130,H*.24),l=10+o,r=W-10-o,top=6+o,s=sh+o*.4;x.beginPath();x.moveTo(l,H+4);x.lineTo(l,s);x.bezierCurveTo(l,s*.42,W*.36,top+16,W/2,top);x.bezierCurveTo(W*.64,top+16,r,s*.42,r,s);x.lineTo(r,H+4)}
 function scenery(){const R=geo.r*1.5;
- back=sheet(W,H,x=>{arch(x,0);x.clip();const q=x.createRadialGradient(W*.4,H*.48,10,W*.5,H*.5,H*.75);q.addColorStop(0,css.arch);q.addColorStop(1,css.arch2);x.fillStyle=q;x.fillRect(0,0,W,H)});
+ back=sheet(W,H,x=>{arch(x,0);x.clip();const q=x.createRadialGradient(W*.4,H*.48,10,W*.5,H*.5,H*.75);q.addColorStop(0,css.arch);q.addColorStop(1,css.arch2);x.fillStyle=q;x.fillRect(0,0,W,H);const t=palette();if(t.decor){x.save();t.decor(x,W,H,css.hx,sombre());x.restore()}});
  front=sheet(W,H,x=>{x.save();arch(x,0);x.clip();x.globalAlpha=css.va;for(const[a,b]of[[0,H*.2],[H,H*.8]]){const q=x.createLinearGradient(0,a,0,b);q.addColorStop(0,css.vig);q.addColorStop(1,css.vig0);x.fillStyle=q;x.fillRect(0,Math.min(a,b),W,H*.2)}x.restore();
   arch(x,0);x.strokeStyle=css.gold;x.lineWidth=2.4;x.stroke();arch(x,7);x.globalAlpha=.45;x.lineWidth=1;x.stroke()});
  shade=sheet(R*2,R*2,x=>{const q=x.createRadialGradient(R,R,geo.r*.35,R,R,geo.r*1.45);q.addColorStop(0,css.vig);q.addColorStop(1,css.vig0);x.globalAlpha=css.va*1.1;x.fillStyle=q;x.fillRect(0,0,R*2,R*2)})}
@@ -330,8 +334,9 @@ const sw=(k,l)=>`<input type="checkbox" class="sw" id="s-${k}" data-s="${k}" ari
 let dl=window.claude?null:{async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}};
 function vRegl(){const c=cfg(),vs=voices(c.vlang),hasV=!!ss||!!tts;
  $('#reglages').innerHTML=`<div class="in"><h1>Réglages</h1>
+ <section class="card set"><h2>Thème</h2><div class="thm">${Object.entries(THEMES).map(([k,t])=>`<button data-a="pal" data-k="${k}" aria-pressed="${c.pal===k}"><canvas data-th="${k}"></canvas>${t.nom}</button>`).join('')}</div>${opt('Couleurs','',seg('theme',[['auto','Automatique'],['light','Claire'],['dark','Sombre']]))}</section>
  <section class="card set"><h2>Les grains</h2><div class="mats">${Object.entries(MAT).map(([k,m])=>`<button data-a="cfg" data-c="mat" data-v="${k}" aria-pressed="${c.mat===k}"><canvas data-m="${k}"></canvas>${m[0]}</button>`).join('')}</div></section>
- <section class="card set"><h2>Texte et affichage</h2>${opt('Texte du zikr','',seg('text',[['ar','Arabe'],['ph','Phonétique'],['both','Les deux']]))}${opt('Montrer la traduction','',sw('trans','Montrer la traduction'))}${opt('Couleurs','',seg('theme',[['auto','Automatique'],['light','Claire'],['dark','Sombre']]))}</section>
+ <section class="card set"><h2>Texte et affichage</h2>${opt('Texte du zikr','',seg('text',[['ar','Arabe'],['ph','Phonétique'],['both','Les deux']]))}${opt('Montrer la traduction','',sw('trans','Montrer la traduction'))}</section>
  <section class="card set"><h2>Comptage</h2>${opt('Mes zikrs','',seg('dirZ',[['up','1, 2, 3…'],['down','10, 9, 8…']]))}${opt('Chapelet libre','',seg('dirF',[['up','1, 2, 3…'],['down','10, 9, 8…']]))}${opt('Son avant la fin','Un petit son prévient quand il reste ce nombre de grains.',seg('alert',[[0,'Aucun'],[3,'3'],[5,'5'],[10,'10']]))}
  <label class="f"><span>Rythme du mode auto : <span id="o-tempo">${c.tempo.toLocaleString('fr-FR')}</span> s par grain</span><input type="range" id="tempo" data-r="tempo" min="0.8" max="10" step="0.1" value="${c.tempo}"></label></section>
  <section class="card set"><h2>Voix</h2>${opt('La voix dit',hasV?'':'Cet appareil ne propose pas de voix. Ta voix enregistrée fonctionne.',seg('voice',[['off','Rien'],['num','Les nombres'],['txt','Le zikr'],['rec','Ma voix']]))}${opt('Annoncer chaque étape','Dire le texte au début de l’étape.',sw('announce','Annoncer chaque étape'))}${opt('Nombres en','',seg('vlang',[['fr','Français'],['ar','Arabe']]))}
@@ -342,7 +347,7 @@ function vRegl(){const c=cfg(),vs=voices(c.vlang),hasV=!!ss||!!tts;
  <section class="card set"><h2>Mes propres sons</h2><p class="mut">Enregistre le bruit de ton vrai chapelet, ou choisis un fichier audio. Le silence du début est coupé.</p>${Object.entries(MINE).map(([k,m])=>{const id='son-'+k,h=recKeys.has(id),on=recd?.id===id;return`<div style="display:grid;gap:8px"><p style="font-weight:500">${m[0]}</p><div class="row"><button class="btn${on?' go':''}" data-a="sndrec" data-n="${k}">${ico('mic')}${on?'Arrêter':h?'Refaire':'Enregistrer'}</button><label class="btn" style="cursor:pointer">Fichier<input type="file" accept="audio/*" data-snd="${k}" hidden></label>${h?`<button class="ic" data-a="sndhear" data-n="${k}" aria-label="Écouter mon son">${ico('play')}</button><button class="ic" data-a="snddel" data-n="${k}" aria-label="Effacer mon son">${ico('bin')}</button>`:''}</div>${h&&k!=='tick'?seg(m[1],[['base','Son de base'],['mine','Mon son']]):''}</div>`}).join('')}</section>
  <section class="card set"><h2>Rappels chaque jour</h2><p class="mut">Les rappels passent par l’agenda de ton téléphone : ils sonnent même quand l’application est fermée. Pour en retirer un, supprime-le dans l’agenda.</p>${c.rem.map((t,i)=>`<div class="row"><input type="time" id="rem-${i}" data-t="${i}" value="${esc(t)}" aria-label="Heure du rappel ${i+1}" style="width:150px"><button class="ic" data-a="remdel" data-n="${i}" aria-label="Retirer ce rappel">${ico('bin')}</button></div>`).join('')}<div class="row"><button class="btn" data-a="remadd">${ico('plus')}Ajouter une heure</button>${dl&&c.rem.length?'<button class="btn go" data-a="ics">Mettre dans mon agenda</button>':''}</div>${dl?'':'<p class="mut">L’ajout à l’agenda n’est pas disponible dans cet affichage.</p>'}</section>
  <section class="card set"><h2>Tes données</h2><p>${synced?'Tes zikrs et ton suivi sont enregistrés dans ton compte et te suivent sur tes appareils.':'Tes zikrs et ton suivi sont enregistrés sur cet appareil.'} Tes enregistrements restent sur l’appareil où tu les as faits.</p>${zikrs().length?'<div><button class="btn" data-a="shareall">Copier tous mes zikrs</button></div>':''}<claude-share></claude-share></section></div>`;
- document.querySelectorAll('[data-m]').forEach(x=>strip(x,x.dataset.m,1))}
+ document.querySelectorAll('[data-m]').forEach(x=>strip(x,x.dataset.m,1));document.querySelectorAll('[data-th]').forEach(x=>vignette(x,x.dataset.th))}
 async function ics(){const z=n=>String(n).padStart(2,'0'),d=new Date(),D=day(d).replace(/-/g,''),st=d.toISOString().replace(/[-:]|\.\d+/g,'');
  const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mon chapelet//FR',...cfg().rem.flatMap(h=>{const[a,b]=h.split(':');return['BEGIN:VEVENT',`UID:${uid()}${uid()}@chapelet`,`DTSTAMP:${st}`,`DTSTART:${D}T${z(a)}${z(b)}00`,'DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:Zikr','TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Zikr','TRIGGER:PT0M','END:VALARM','END:VEVENT']}),'END:VCALENDAR',''].join('\r\n');
  try{await dl.save({filename:'rappels-zikr.ics',data:new Blob([t],{type:'text/calendar'})});toast('Ouvre le fichier pour l’ajouter à ton agenda')}catch{toast('Le fichier n’a pas été enregistré')}}
@@ -351,11 +356,16 @@ async function ics(){const z=n=>String(n).padStart(2,'0'),d=new Date(),D=day(d).
 let view='chapelet',tt=0;
 const V={chapelet(){lastTxt=null;paint();layout();aim(true)},zikrs:vZikrs,editeur:vEdit,suivi:vSuivi,reglages:vRegl};
 function show(v){if(v!=='chapelet'){stopAuto();hush()}if(v==='editeur'&&!draft)v='zikrs';view=v;const y=$('#'+v).scrollTop;document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!==v);
- document.querySelectorAll('nav button').forEach(b=>b.dataset.go===(v==='editeur'?'zikrs':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));V[v]();$('#'+v).scrollTop=y}
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.go===(v==='editeur'?'zikrs':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));V[v]();$('#'+v).scrollTop=y;window.encensMaj?.()}
 function toast(t,act,fn){const e=$('#toast');clearTimeout(tt);e.textContent=t;e.style.paddingRight=act?'':'20px';if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;tt=setTimeout(()=>e.hidden=true,5500)}
 function theme(){const m=cfg().theme;m==='auto'?delete document.documentElement.dataset.mode:document.documentElement.dataset.mode=m;colors()}
 const sIdx=e=>+e.closest('[data-i]').dataset.i;
+/* petite image d'un thème : son arche, son décor, ses perles */
+function vignette(c,k){const t=THEMES[k],n=sombre(),p=t[n?'sombre':'clair'],K=dpr(),w=c.clientWidth||100,h=c.clientHeight||150;c.width=w*K;c.height=h*K;const x=c.getContext('2d');x.scale(K,K);x.fillStyle=p.bg;x.fillRect(0,0,w,h);
+ const a=()=>{x.beginPath();x.moveTo(7,h);x.lineTo(7,h*.24);x.bezierCurveTo(7,h*.1,w*.36,h*.09,w/2,h*.045);x.bezierCurveTo(w*.64,h*.09,w-7,h*.1,w-7,h*.24);x.lineTo(w-7,h)};x.save();a();x.clip();const q=x.createRadialGradient(w*.4,h*.45,4,w*.5,h*.5,h*.7);q.addColorStop(0,p.arch);q.addColorStop(1,p.arch2);x.fillStyle=q;x.fillRect(0,0,w,h);
+ if(t.decor){const z=w/390;x.save();x.scale(z,z);t.decor(x,390,h/z,p,n);x.restore()}x.globalAlpha=1;const r=w*.125,X=w*.7;x.strokeStyle='#d29a3c';x.lineWidth=1.6;x.beginPath();x.moveTo(X-6,0);x.quadraticCurveTo(X+6,h/2,X-6,h);x.stroke();for(const[y,v]of[[.13,3],[.13+r*2/h,0],[.62,1],[.62+r*2/h,2],[.62+r*4/h,3]])x.drawImage(bead(t.mat,r*1.4,v),X-r+(y>.3&&y<.75?1:-1),h*y-r,r*2,r*2);x.restore();a();x.strokeStyle=p.gold;x.lineWidth=1.6;x.stroke()}
 const A={
+ pal(b){const k=b.dataset.k,av=cfg().mat,t=THEMES[k];setCfg({pal:k,mat:t.mat});colors();show('reglages');if(av!==t.mat)toast('Perles assorties au thème','Garder les miennes',()=>{setCfg({mat:av});show(view)})},
  new(){openEdit()},edit(b){openEdit(items()[b.dataset.k])},pick(b){choose(b.dataset.k)},save:saveZ,
  cancel(){draft=null;keep();show('zikrs')},
  del(b){const z=items()[b.dataset.k],p=prog();if(p.cur===z.k)put({...p,cur:'free'});put({...z,del:true});show('zikrs');toast('Zikr supprimé','Annuler',()=>{put({...z,del:false});show('zikrs')})},
